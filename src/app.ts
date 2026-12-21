@@ -357,18 +357,18 @@ const openapi = {
           }
         },
         responses: {
-          '200': { description: 'Webhook processed or safely recognized as replayed' },
+          '200': { description: 'Webhook processed successfully' },
           '400': { description: 'Invalid webhook body' },
           '401': { description: 'Invalid, malformed or stale signature' },
           '404': { description: 'Order not found' },
-          '409': { description: 'Amount mismatch or closed order' }
+          '409': { description: 'Duplicate event, amount mismatch or closed order' }
         }
       }
     },
     '/support/ask': {
       post: {
         summary: 'Ask an order-grounded support question',
-        description: 'Returns a deterministic answer grounded in order status, location and recorded events. This endpoint is not a generative AI model.',
+        description: 'Uses Groq for intent classification when configured; answers are constructed exclusively from order status, recorded events and latest rider location. Falls back to deterministic classification when Groq is unavailable. The model never supplies order facts.',
         security: [{ bearerAuth: [] }],
         requestBody: {
           required: true,
@@ -386,7 +386,7 @@ const openapi = {
           }
         },
         responses: {
-          '200': { description: 'Grounded support answer and evidence' },
+          '200': { description: 'Evidence-grounded support answer, evidence and support mode (groq or fallback)' },
           '400': { description: 'Validation error' },
           '401': { description: 'Authentication required' },
           '403': { description: 'Not authorized for requested order' },

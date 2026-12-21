@@ -1,4 +1,4 @@
-﻿import 'dotenv/config';
+import 'dotenv/config';
 
 const isProduction = process.env.NODE_ENV === 'production';
 
@@ -33,6 +33,8 @@ export const env = {
   jwtSecret: process.env.JWT_SECRET ?? 'dev-only-change-me',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '7d',
   webhookSecret: process.env.WEBHOOK_SECRET ?? 'whsec_aiopen_r2_test',
+  groqApiKey: process.env.GROQ_API_KEY ?? '',
+  supportAiModel: process.env.SUPPORT_AI_MODEL ?? 'llama-3.3-70b-versatile',
   evalEnabled: process.env.EVAL_ENABLED === 'true',
   dispatchRadiusKm: Number(process.env.DISPATCH_RADIUS_KM ?? 5),
   offerTtlSeconds: Number(process.env.OFFER_TTL_SECONDS ?? 30),

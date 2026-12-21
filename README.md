@@ -80,7 +80,7 @@ const v1 = crypto.createHmac('sha256', process.env.WEBHOOK_SECRET)
 ```
 
 Body: `{"id":"evt_unique","type":"payment.succeeded","data":{"order_id":"<uuid>","amount":123.45}}`.
-The timestamp tolerance is five minutes; event IDs are unique in PostgreSQL; amount must exactly match the order total. Duplicate IDs are acknowledged idempotently without repeating the payment transition.
+The timestamp tolerance is five minutes; event IDs are unique in PostgreSQL; amount must exactly match the order total. A repeated event ID is rejected with HTTP 409 (DUPLICATE_WEBHOOK) and cannot repeat the payment transition. Signature verification uses HMAC-SHA256 and a timing-safe comparison.
 
 ### SSE
 
@@ -106,7 +106,9 @@ data: {"orderId":"...","type":"rider.location",...}
 
 ## AI support and delay classification
 
-`POST /api/support/ask` uses deterministic backend tool calls (order lookup, event history, latest rider location). It returns only facts present in the database/Redis. For `where` questions it reports last location or explicitly says no fresh location exists. For `late` questions it identifies recorded dispatch events or says no specific reason is recorded. It does not call an external LLM; this deliberately prioritizes grounded answers. This can be extended with an LLM classifier whose output is constrained to evidence-backed reason codes.
+`POST /api/support/ask` uses Groq (when `GROQ_API_KEY` is configured) only to classify a customer question as `tracking`, `delay`, or `status`. The model receives only the question text; it does not receive order records, customer data, or rider coordinates, and it never generates the answer or supplies order facts. The backend constructs the response exclusively from PostgreSQL order status and event history plus the latest Redis rider location. If Groq is not configured, times out, or returns an invalid response, deterministic keyword classification is used instead. The response includes `support_mode` (`groq` or `fallback`) so callers can identify the path used.
+
+Set `GROQ_API_KEY` and optionally `SUPPORT_AI_MODEL` in the environment to enable Groq classification. The default model is `openai/gpt-oss-20b`. Groq is optional; support remains available through the deterministic fallback.
 
 ## Tests and simulator
 
@@ -128,7 +130,7 @@ The simulator is intended to generate dispatch load after the API and worker are
 - [x] Atomic rider capacity reservation under concurrent order dispatch
 - [x] Redis GEO latest rider position and heartbeat TTL
 - [x] SSE snapshot + event stream
-- [x] Grounded support tool calls
+- [x] Evidence-grounded support with optional Groq intent classification and deterministic fallback
 - [x] OpenAPI/Swagger endpoint
 - [x] Straight-line ETA estimate from fresh rider location (null when unavailable); road-network traffic-aware ETA remains future work
 - [x] Stale-rider DB sweep after 60 seconds
