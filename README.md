@@ -1,4 +1,4 @@
-# Tomato Live â€” order dispatch and live tracking backend
+# Tomato Live order dispatch and live tracking backend
 
 A modular TypeScript/Express backend for food ordering, payment-gated acceptance, asynchronous rider dispatch, rider location ingestion and SSE tracking. The HTTP API never performs dispatch work inline.
 
