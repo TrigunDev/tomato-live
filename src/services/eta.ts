@@ -1,0 +1,2 @@
+// Road-network routing is intentionally not fabricated. This is a transparent straight-line estimate.
+export function estimateEtaSeconds(from:{lat:number,lng:number},to:{lat:number,lng:number},averageSpeedKmh=20){const rad=(n:number)=>n*Math.PI/180;const dLat=rad(to.lat-from.lat),dLng=rad(to.lng-from.lng);const a=Math.sin(dLat/2)**2+Math.cos(rad(from.lat))*Math.cos(rad(to.lat))*Math.sin(dLng/2)**2;const km=6371*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));return Math.max(60,Math.round(km/averageSpeedKmh*3600));}

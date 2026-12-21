@@ -1,0 +1,488 @@
+﻿import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
+import swaggerUi from 'swagger-ui-express';
+
+import auth from './routes/auth';
+import orders from './routes/orders';
+import riders from './routes/riders';
+import payments from './routes/payments';
+import support from './routes/support';
+import evalRoutes from './routes/eval';
+import tracking from './routes/tracking';
+import { errorBody, HttpError } from './lib/errors';
+
+const app = express();
+
+app.use(helmet());
+app.use(cors());
+
+const generalLimiter = rateLimit({
+  windowMs: 60_000,
+  limit: 1200,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    error: {
+      code: 'RATE_LIMITED',
+      message: 'Too many API requests. Please retry later.'
+    }
+  }
+});
+
+const authLimiter = rateLimit({
+  windowMs: 15 * 60_000,
+  limit: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    error: {
+      code: 'AUTH_RATE_LIMITED',
+      message: 'Too many authentication attempts. Please retry later.'
+    }
+  }
+});
+
+const webhookLimiter = rateLimit({
+  windowMs: 60_000,
+  limit: 300,
+  standardHeaders: true,
+  legacyHeaders: false
+});
+
+app.use(express.json({
+  verify: (req: any, _res, buf) => {
+    req.rawBody = Buffer.from(buf);
+  }
+}));
+
+const openapi = {
+  openapi: '3.0.3',
+  info: {
+    title: 'Tomato Live API',
+    version: '1.0.0',
+    description: 'Food delivery API with JWT authentication, idempotent orders, Redis-based rider dispatch, SSE tracking and signed payment webhooks.'
+  },
+  servers: [{ url: '/api' }],
+  components: {
+    securitySchemes: {
+      bearerAuth: {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'JWT'
+      }
+    },
+    schemas: {
+      Error: {
+        type: 'object',
+        properties: {
+          error: {
+            type: 'object',
+            properties: {
+              code: { type: 'string' },
+              message: { type: 'string' },
+              details: { type: 'object' }
+            },
+            required: ['code', 'message']
+          }
+        }
+      },
+      Coordinates: {
+        type: 'object',
+        properties: {
+          lat: { type: 'number', minimum: -90, maximum: 90 },
+          lng: { type: 'number', minimum: -180, maximum: 180 }
+        },
+        required: ['lat', 'lng']
+      },
+      OrderStatus: {
+        type: 'string',
+        enum: ['PLACED', 'ACCEPTED', 'READY', 'PICKED_UP', 'DELIVERED', 'CANCELLED']
+      }
+    }
+  },
+  paths: {
+    '/auth/register': {
+      post: {
+        summary: 'Register a customer account',
+        security: [],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['email', 'password', 'name'],
+                properties: {
+                  email: { type: 'string', format: 'email' },
+                  password: { type: 'string', minLength: 8, maxLength: 128 },
+                  name: { type: 'string', minLength: 1 },
+                  role: { type: 'string', enum: ['CUSTOMER'], default: 'CUSTOMER' }
+                }
+              }
+            }
+          }
+        },
+        responses: {
+          '201': { description: 'Customer registered and JWT issued' },
+          '400': { description: 'Validation error' },
+          '409': { description: 'Email already registered' }
+        }
+      }
+    },
+    '/auth/login': {
+      post: {
+        summary: 'Login with email and password',
+        security: [],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['email', 'password'],
+                properties: {
+                  email: { type: 'string', format: 'email' },
+                  password: { type: 'string', maxLength: 128 }
+                }
+              }
+            }
+          }
+        },
+        responses: {
+          '200': { description: 'Authenticated; returns JWT' },
+          '400': { description: 'Validation error' },
+          '401': { description: 'Invalid credentials' }
+        }
+      }
+    },
+    '/orders': {
+      post: {
+        summary: 'Create an idempotent order (CUSTOMER)',
+        security: [{ bearerAuth: [] }],
+        parameters: [{
+          in: 'header',
+          name: 'Idempotency-Key',
+          required: true,
+          schema: { type: 'string', maxLength: 200 }
+        }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['restaurant_id', 'total', 'pickup', 'dropoff', 'item_count'],
+                properties: {
+                  restaurant_id: { type: 'string', format: 'uuid' },
+                  total: { type: 'number', exclusiveMinimum: 0 },
+                  pickup: { $ref: '#/components/schemas/Coordinates' },
+                  dropoff: { $ref: '#/components/schemas/Coordinates' },
+                  item_count: { type: 'integer', minimum: 1 }
+                }
+              }
+            }
+          }
+        },
+        responses: {
+          '201': { description: 'Order created' },
+          '200': { description: 'Existing order returned for repeated idempotency key' },
+          '400': { description: 'Validation error' },
+          '401': { description: 'Authentication required' },
+          '403': { description: 'Customer role required' }
+        }
+      }
+    },
+    '/orders/{id}': {
+      get: {
+        summary: 'Get order details (authorized owner or assigned rider)',
+        security: [{ bearerAuth: [] }],
+        parameters: [{
+          in: 'path', name: 'id', required: true,
+          schema: { type: 'string', format: 'uuid' }
+        }],
+        responses: {
+          '200': { description: 'Order details and recent events' },
+          '401': { description: 'Authentication required' },
+          '403': { description: 'Not authorized to view this order' },
+          '404': { description: 'Order not found' }
+        }
+      }
+    },
+    '/orders/{id}/status': {
+      post: {
+        summary: 'Transition order lifecycle state',
+        description: 'Allowed transitions: PLACED to ACCEPTED or CANCELLED; ACCEPTED to READY or CANCELLED; READY to PICKED_UP or CANCELLED; PICKED_UP to DELIVERED.',
+        security: [{ bearerAuth: [] }],
+        parameters: [{
+          in: 'path', name: 'id', required: true,
+          schema: { type: 'string', format: 'uuid' }
+        }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['status'],
+                properties: {
+                  status: { $ref: '#/components/schemas/OrderStatus' }
+                }
+              }
+            }
+          }
+        },
+        responses: {
+          '200': { description: 'Order status updated' },
+          '400': { description: 'Invalid transition or validation error' },
+          '401': { description: 'Authentication required' },
+          '403': { description: 'Role or ownership restriction' },
+          '404': { description: 'Order not found' },
+          '409': { description: 'Transition conflict or payment requirement' }
+        }
+      }
+    },
+    '/orders/{id}/track': {
+      get: {
+        summary: 'Subscribe to live order tracking (SSE)',
+        security: [{ bearerAuth: [] }],
+        parameters: [{
+          in: 'path', name: 'id', required: true,
+          schema: { type: 'string', format: 'uuid' }
+        }],
+        responses: {
+          '200': {
+            description: 'Server-Sent Events stream',
+            content: { 'text/event-stream': { schema: { type: 'string' } } }
+          },
+          '401': { description: 'Authentication required' },
+          '403': { description: 'Not authorized' },
+          '404': { description: 'Order not found' }
+        }
+      }
+    },
+    '/riders/{id}/location': {
+      post: {
+        summary: 'Update own rider location (RIDER)',
+        security: [{ bearerAuth: [] }],
+        parameters: [{
+          in: 'path', name: 'id', required: true,
+          schema: { type: 'string', format: 'uuid' }
+        }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: { $ref: '#/components/schemas/Coordinates' }
+            }
+          }
+        },
+        responses: {
+          '200': { description: 'Location accepted' },
+          '400': { description: 'Invalid coordinates' },
+          '401': { description: 'Authentication required' },
+          '403': { description: 'Rider may update only own location' }
+        }
+      }
+    },
+    '/riders/{id}/offers': {
+      get: {
+        summary: 'List own pending rider offers (RIDER)',
+        security: [{ bearerAuth: [] }],
+        parameters: [{
+          in: 'path', name: 'id', required: true,
+          schema: { type: 'string', format: 'uuid' }
+        }],
+        responses: {
+          '200': { description: 'Pending unexpired offers' },
+          '401': { description: 'Authentication required' },
+          '403': { description: 'Rider may view only own offers' }
+        }
+      }
+    },
+    '/riders/{id}/offers/{offerId}/accept': {
+      post: {
+        summary: 'Accept own dispatch offer (RIDER)',
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            in: 'path', name: 'id', required: true,
+            schema: { type: 'string', format: 'uuid' }
+          },
+          {
+            in: 'path', name: 'offerId', required: true,
+            schema: { type: 'string', format: 'uuid' }
+          }
+        ],
+        responses: {
+          '200': { description: 'Offer accepted' },
+          '401': { description: 'Authentication required' },
+          '403': { description: 'Offer belongs to another rider' },
+          '404': { description: 'Offer not found' },
+          '409': { description: 'Offer expired or no longer available' }
+        }
+      }
+    },
+    '/payments/webhook': {
+      post: {
+        summary: 'Process signed payment webhook',
+        description: 'Requires X-Signature in the format t=<unix timestamp>,v1=<hex HMAC-SHA256>. The signature covers timestamp + "." + raw request body.',
+        security: [],
+        parameters: [{
+          in: 'header', name: 'X-Signature', required: true,
+          schema: { type: 'string' }
+        }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['id', 'type', 'data'],
+                properties: {
+                  id: { type: 'string' },
+                  type: { type: 'string', enum: ['payment.succeeded'] },
+                  data: {
+                    type: 'object',
+                    required: ['order_id', 'amount'],
+                    properties: {
+                      order_id: { type: 'string', format: 'uuid' },
+                      amount: { type: 'number', exclusiveMinimum: 0 }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        responses: {
+          '200': { description: 'Webhook processed or safely recognized as replayed' },
+          '400': { description: 'Invalid webhook body' },
+          '401': { description: 'Invalid, malformed or stale signature' },
+          '404': { description: 'Order not found' },
+          '409': { description: 'Amount mismatch or closed order' }
+        }
+      }
+    },
+    '/support/ask': {
+      post: {
+        summary: 'Ask an order-grounded support question',
+        description: 'Returns a deterministic answer grounded in order status, location and recorded events. This endpoint is not a generative AI model.',
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['question'],
+                properties: {
+                  question: { type: 'string', minLength: 3 },
+                  order_id: { type: 'string', format: 'uuid' }
+                }
+              }
+            }
+          }
+        },
+        responses: {
+          '200': { description: 'Grounded support answer and evidence' },
+          '400': { description: 'Validation error' },
+          '401': { description: 'Authentication required' },
+          '403': { description: 'Not authorized for requested order' },
+          '404': { description: 'Order not found' }
+        }
+      }
+    },
+    '/eval/actors': {
+      post: {
+        summary: 'Create evaluation actors (evaluation mode only)',
+        description: 'Available only when EVAL_ENABLED=true. Must remain disabled in production.',
+        security: [],
+        responses: {
+          '200': { description: 'Evaluation actors created' },
+          '403': { description: 'Evaluation mode disabled' }
+        }
+      }
+    }
+  }
+};
+
+app.get('/health', (_req, res) => res.json({ ok: true }));
+
+app.use('/docs', swaggerUi.serve, swaggerUi.setup(openapi));
+
+app.use('/api/auth', authLimiter, auth);
+
+app.use('/api/payments/webhook', webhookLimiter);
+app.use('/api/payments', payments);
+
+app.use('/api/orders/:id/track', tracking);
+
+app.use('/api', generalLimiter);
+app.use('/api/orders', orders);
+app.use('/api/riders', riders);
+app.use('/api/support', support);
+app.use('/api/eval', evalRoutes);
+
+app.use((_req, res) =>
+  res.status(404).json(errorBody('NOT_FOUND', 'Route not found'))
+);
+
+app.use((
+  err: unknown,
+  _req: express.Request,
+  res: express.Response,
+  _next: express.NextFunction
+) => {
+  if (err instanceof HttpError) {
+    return res.status(err.status).json(errorBody(err.code, err.message));
+  }
+
+  if (
+    err &&
+    typeof err === 'object' &&
+    'type' in err &&
+    (err as any).type === 'entity.parse.failed'
+  ) {
+    return res.status(400).json(
+      errorBody('INVALID_JSON', 'Request body contains invalid JSON')
+    );
+  }
+
+  if (err && typeof err === 'object' && 'issues' in err) {
+    return res.status(400).json(
+      errorBody(
+        'VALIDATION_ERROR',
+        'Request validation failed',
+        (err as any).issues
+      )
+    );
+  }
+
+  if (
+    err &&
+    typeof err === 'object' &&
+    'code' in err &&
+    (err as any).code === 'P2002'
+  ) {
+    return res.status(409).json(
+      errorBody(
+        'CONFLICT',
+        'A record with these unique fields already exists'
+      )
+    );
+  }
+
+  console.error(err);
+
+  return res.status(500).json(
+    errorBody('INTERNAL_ERROR', 'An unexpected error occurred')
+  );
+});
+
+export default app;
+
+
+
+

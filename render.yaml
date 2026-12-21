@@ -1,0 +1,44 @@
+﻿services:
+  - type: web
+    name: tomato-live-api
+    runtime: docker
+    dockerCommand: node dist/server.js
+    healthCheckPath: /health
+    preDeployCommand: npx prisma migrate deploy
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: EVAL_ENABLED
+        value: "false"
+      - key: WEBHOOK_SECRET
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: DATABASE_URL
+        fromDatabase: { name: tomato-live-db, property: connectionString }
+      - key: REDIS_URL
+        fromService: { type: redis, name: tomato-live-redis, property: connectionString }
+  - type: worker
+    name: tomato-live-dispatch
+    runtime: docker
+    dockerCommand: node dist/workers/dispatch.js
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        sync: false
+      - key: WEBHOOK_SECRET
+        sync: false
+      - key: DATABASE_URL
+        fromDatabase: { name: tomato-live-db, property: connectionString }
+      - key: REDIS_URL
+        fromService: { type: redis, name: tomato-live-redis, property: connectionString }
+  - type: redis
+    name: tomato-live-redis
+    plan: starter
+    ipAllowList: []
+databases:
+  - name: tomato-live-db
+    databaseName: tomato
+    user: tomato
+

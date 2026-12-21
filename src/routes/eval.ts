@@ -1,0 +1,10 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { Role } from '@prisma/client';
+import { prisma } from '../lib/db';
+import { signToken } from '../lib/auth';
+import { saveRiderLocation } from '../services/locations';
+import { HttpError } from '../lib/errors';
+const router=Router();
+router.post('/actors',async(req,res,next)=>{try{if(!process.env.EVAL_ENABLED||process.env.EVAL_ENABLED!=='true')throw new HttpError(404,'Not found','NOT_FOUND');const b=z.object({riders:z.number().int().min(0).max(500),restaurants:z.number().int().min(0).max(100),customers:z.number().int().min(0).max(1000),near:z.object({lat:z.number().min(-90).max(90),lng:z.number().min(-180).max(180)}),rider_capacity:z.number().int().min(1).max(20).default(2)}).parse(req.body);const create=async(role:Role)=>{const u=await prisma.user.create({data:{role,name:`eval-${role.toLowerCase()}-${Math.random().toString(36).slice(2,8)}`}});return {id:u.id,token:signToken({sub:u.id,role})};};const riders=[] as any[],restaurants=[] as any[],customers=[] as any[];for(let i=0;i<b.riders;i++){const u=await create(Role.RIDER);const r=await prisma.rider.create({data:{userId:u.id,capacity:b.rider_capacity,lastSeenAt:new Date()}});await saveRiderLocation(r.id,b.near.lat,b.near.lng);riders.push({id:r.id,token:u.token,capacity:r.capacity});}for(let i=0;i<b.restaurants;i++){const u=await create(Role.RESTAURANT);restaurants.push(u);}for(let i=0;i<b.customers;i++){const u=await create(Role.CUSTOMER);customers.push(u);}res.status(201).json({riders,restaurants,customers});}catch(e){next(e);}});
+export default router;
