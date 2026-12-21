@@ -1,4 +1,4 @@
-﻿import { Router } from 'express';
+import { Router } from 'express';
 import { z } from 'zod';
 import { OrderStatus, PaymentStatus, Role, Prisma } from '@prisma/client';
 import { prisma } from '../lib/db';
@@ -32,7 +32,7 @@ const b = orderSchema.parse(req.body);
  }catch(e){next(e);} });
 router.post('/:id/status', async (req,res,next) => { try {
   const b=z.object({status:z.nativeEnum(OrderStatus)}).parse(req.body); const current=await prisma.order.findUnique({where:{id:req.params.id}}); if(!current) throw new HttpError(404,'Order not found','NOT_FOUND');
-  
+
   if(!canTransition(current.status,b.status)) throw new HttpError(409,`Illegal transition ${current.status} -> ${b.status}`,'ILLEGAL_TRANSITION');
   if(b.status==='READY' && current.paymentStatus!==PaymentStatus.PAID) throw new HttpError(409,'Order cannot be prepared before payment succeeds','PAYMENT_REQUIRED');
   if(req.user!.role===Role.RESTAURANT && (current.restaurantId!==req.user!.sub || !['ACCEPTED','READY'].includes(b.status))) throw new HttpError(403,'Restaurant may only accept or mark its own order READY','FORBIDDEN');
@@ -45,8 +45,3 @@ router.post('/:id/status', async (req,res,next) => { try {
  }catch(e){next(e);} });
 router.get('/:id', async (req,res,next)=>{try{const order=await prisma.order.findUnique({where:{id:req.params.id},include:{rider:{include:{user:true}},events:{orderBy:{createdAt:'desc'},take:10}}}); if(!order) throw new HttpError(404,'Order not found','NOT_FOUND'); if(req.user!.role===Role.CUSTOMER && order.customerId!==req.user!.sub) throw new HttpError(403,'Forbidden','FORBIDDEN'); if(req.user!.role===Role.RESTAURANT && order.restaurantId!==req.user!.sub) throw new HttpError(403,'Forbidden','FORBIDDEN'); if(req.user!.role===Role.RIDER){const rider=await prisma.rider.findUnique({where:{userId:req.user!.sub}});if(!rider||order.riderId!==rider.id)throw new HttpError(403,'Forbidden','FORBIDDEN');} res.json({id:order.id,status:order.status,total:Number(order.total),payment_status:order.paymentStatus,rider:order.rider?{id:order.rider.id,name:order.rider.user.name}:null,events:order.events});}catch(e){next(e);}});
 export default router;
-
-
-
-
-

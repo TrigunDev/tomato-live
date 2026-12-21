@@ -1,4 +1,4 @@
-﻿import { Router } from 'express';
+import { Router } from 'express';
 import { z } from 'zod';
 import { OfferStatus, Role } from '@prisma/client';
 import { prisma } from '../lib/db';
@@ -19,5 +19,3 @@ router.post('/:id/offers/:offerId/accept',async(req,res,next)=>{try{const rider=
       if(!lockedRider||lockedRider.activeLoad<1||lockedRider.activeLoad>lockedRider.capacity)throw new HttpError(409,'Rider capacity reservation is invalid','CAPACITY_CONFLICT');
       await tx.offer.update({where:{id:fresh.id},data:{status:OfferStatus.ACCEPTED,respondedAt:new Date()}});const updated=await tx.order.update({where:{id:order.id},data:{riderId:rider.id,activeOfferId:null}});return updated;});await publishOrderEvent(result.id,'rider.assigned',{riderId:rider.id});res.json({order_id:result.id,status:result.status,assigned:true});}catch(e){next(e);}});
 export default router;
-
-

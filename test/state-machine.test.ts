@@ -1,4 +1,4 @@
-﻿import { OrderStatus } from '@prisma/client';
+import { OrderStatus } from '@prisma/client';
 import { allowedTransitions, canTransition } from '../src/services/order-state';
 
 describe('Tomato Live order state machine', () => {
@@ -43,4 +43,3 @@ describe('Tomato Live order state machine', () => {
     expect(canTransition(OrderStatus.PICKED_UP, OrderStatus.DELIVERED)).toBe(true);
   });
 });
-

@@ -1,4 +1,4 @@
-﻿# Tomato Live â€” order dispatch and live tracking backend
+# Tomato Live â€” order dispatch and live tracking backend
 
 A modular TypeScript/Express backend for food ordering, payment-gated acceptance, asynchronous rider dispatch, rider location ingestion and SSE tracking. The HTTP API never performs dispatch work inline.
 
@@ -142,4 +142,3 @@ AI assistance was used to draft the initial project structure, API implementatio
 ## Security notes
 
 Never expose `EVAL_ENABLED=true` on a public production service except the isolated evaluator deployment. Rotate all secrets. Use TLS, managed Redis/Postgres, backups, structured logs, alerting, and a secrets manager. The mock payment webhook is for evaluation only; production payment providers require provider-specific verification and reconciliation.
-

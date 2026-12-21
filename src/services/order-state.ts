@@ -1,4 +1,4 @@
-﻿import { OrderStatus } from '@prisma/client';
+import { OrderStatus } from '@prisma/client';
 
 const transitions: Record<OrderStatus, OrderStatus[]> = {
   PLACED: [OrderStatus.ACCEPTED, OrderStatus.CANCELLED],
@@ -19,4 +19,3 @@ export function canTransition(
 export function allowedTransitions(current: OrderStatus): OrderStatus[] {
   return [...(transitions[current] ?? [])];
 }
-
