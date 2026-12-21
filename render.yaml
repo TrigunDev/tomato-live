@@ -18,6 +18,10 @@ services:
         fromDatabase: { name: tomato-live-db, property: connectionString }
       - key: REDIS_URL
         fromService: { type: redis, name: tomato-live-redis, property: connectionString }
+      - key: GROQ_API_KEY
+        sync: false
+      - key: SUPPORT_AI_MODEL
+        value: openai/gpt-oss-20b
   - type: worker
     name: tomato-live-dispatch
     runtime: docker
