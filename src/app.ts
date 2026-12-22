@@ -399,15 +399,45 @@ const openapi = {
         summary: 'Create evaluation actors (evaluation mode only)',
         description: 'Available only when EVAL_ENABLED=true. Must remain disabled in production.',
         security: [],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['riders', 'restaurants', 'customers', 'near'],
+                properties: {
+                  riders: { type: 'integer', minimum: 0, maximum: 500 },
+                  restaurants: { type: 'integer', minimum: 0, maximum: 100 },
+                  customers: { type: 'integer', minimum: 0, maximum: 1000 },
+                  near: {
+                    type: 'object',
+                    required: ['lat', 'lng'],
+                    properties: {
+                      lat: { type: 'number', minimum: -90, maximum: 90 },
+                      lng: { type: 'number', minimum: -180, maximum: 180 }
+                    }
+                  },
+                  rider_capacity: {
+                    type: 'integer',
+                    minimum: 1,
+                    maximum: 20,
+                    default: 2
+                  }
+                }
+              }
+            }
+          }
+        },
         responses: {
-          '200': { description: 'Evaluation actors created' },
-          '403': { description: 'Evaluation mode disabled' }
+          '201': { description: 'Evaluation actors created' },
+          '400': { description: 'Validation error' },
+          '404': { description: 'Evaluation mode disabled' }
         }
       }
     }
   }
 };
-
 app.get('/health', (_req, res) => res.json({ ok: true }));
 
 app.get('/docs.json', (_req, res) => res.json(openapi));
