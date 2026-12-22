@@ -47,7 +47,7 @@ async function main() {
   });
 
   const customers = await Promise.all(
-    Array.from({ length: 300 }, (_, i) =>
+    Array.from({ length: 200 }, (_, i) =>
       prisma.user.create({
         data: {
           role: Role.CUSTOMER,
@@ -113,7 +113,7 @@ async function main() {
   const riderIds = actors.map(actor => actor.id);
   const tokenByRider = new Map(actors.map(actor => [actor.id, actor.token]));
 
-  console.log('Created 100 riders (capacity 2) and 300 READY orders.');
+  console.log('Created 100 riders (capacity 2) and 200 READY orders.');
 
   await Promise.all(orderIds.map(id => enqueueDispatch(id)));
 
@@ -190,8 +190,26 @@ async function main() {
   }
 
   let lastDispatchRefresh = 0;
+  let lastRiderMovement = 0;
 
   while (Date.now() - started < DURATION_MS) {
+    if (Date.now() - lastRiderMovement >= 5000) {
+      lastRiderMovement = Date.now();
+      const elapsedSeconds = (Date.now() - started) / 1000;
+
+      await Promise.all(actors.map(async (actor, index) => {
+        const angle = elapsedSeconds * 0.08 + index * (Math.PI * 2 / actors.length);
+        const radius = 0.003 + (index % 10) * 0.0002;
+        const lat = center.lat + Math.sin(angle) * radius;
+        const lng = center.lng + Math.cos(angle) * radius;
+
+        await saveRiderLocation(actor.id, lat, lng);
+        await prisma.rider.update({
+          where: { id: actor.id },
+          data: { lastSeenAt: new Date(), isActive: true }
+        });
+      }));
+    }
     const pending = await prisma.offer.findMany({
       where: {
         riderId: { in: riderIds },
