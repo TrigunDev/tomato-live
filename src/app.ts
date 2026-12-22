@@ -410,6 +410,7 @@ const openapi = {
 
 app.get('/health', (_req, res) => res.json({ ok: true }));
 
+app.get('/docs.json', (_req, res) => res.json(openapi));
 app.use('/docs', swaggerUi.serve, swaggerUi.setup(openapi));
 
 app.use('/api/auth', authLimiter, auth);
@@ -417,7 +418,7 @@ app.use('/api/auth', authLimiter, auth);
 app.use('/api/payments/webhook', webhookLimiter);
 app.use('/api/payments', payments);
 
-app.use('/api/orders/:id/track', tracking);
+app.use('/api/orders', tracking);
 
 app.use('/api', generalLimiter);
 app.use('/api/orders', orders);
