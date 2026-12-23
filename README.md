@@ -55,6 +55,12 @@ The system uses PostgreSQL as its source of truth, Redis for geospatial rider di
 - Reassignment after offer expiry.
 - Validation against late or duplicate offer acceptance.
 
+### Batch Delivery
+- Multiple orders grouped into a dispatch batch.
+- Batch offers for eligible riders.
+- Batch acceptance through a dedicated endpoint.
+- Transactional assignment and capacity validation.
+
 ### Concurrency Safety
 - PostgreSQL transactions.
 - Row-level locking.
@@ -87,6 +93,41 @@ The system uses PostgreSQL as its source of truth, Redis for geospatial rider di
 - Automated tests.
 - Order and rider simulator.
 - Dispatch load testing.
+
+## Feature Status
+
+| Feature | Status |
+|---|---|
+| Authentication and role-based authorization | Implemented |
+| Order creation and lifecycle management | Implemented |
+| Payment webhook verification | Implemented and production-verified |
+| Automated rider dispatch | Implemented and production-verified |
+| Rider offer expiry and reassignment | Implemented |
+| Multi-order batch dispatch and acceptance | Implemented and production-verified |
+| Rider location updates | Implemented |
+| Live order tracking | Implemented |
+| Delivery ETA | Implemented |
+| AI-assisted customer support | Implemented with optional Groq integration |
+| Swagger API documentation | Available |
+| Production API and worker deployment | Deployed |
+
+## Production Deployment
+
+The production API is deployed on Render, with PostgreSQL and Redis provided by managed services.
+
+- **Live API:** https://tomato-live-api-x6ea.onrender.com
+- **Health check:** https://tomato-live-api-x6ea.onrender.com/health
+- **Interactive Swagger documentation:** https://tomato-live-api-x6ea.onrender.com/docs
+
+The production deployment has been verified for:
+- Customer registration and authentication.
+- Payment webhook signature verification.
+- Order delivery lifecycle transitions.
+- Multi-order batch dispatch and rider acceptance.
+
+The deployed service uses a combined startup process to run the API and dispatch worker.
+
+Availability of the live service depends on the hosting provider and its service limits.
 
 ## Prerequisites
 
@@ -173,7 +214,7 @@ Open a second terminal in the project directory:
 npm run worker
 ```
 
-The API and worker are separate processes. Both must be running for automated dispatch, offer expiry, and periodic rider-offline detection.
+The API and worker run as separate processes during local development. Both must be running for automated dispatch, offer expiry, and periodic rider-offline detection.
 
 ## Local URLs
 
@@ -246,11 +287,28 @@ Authorization: Bearer <JWT>
 | POST | `/api/riders/:id/location` | Update rider location and heartbeat |
 | GET | `/api/riders/:id/offers` | Retrieve rider offers |
 | POST | `/api/riders/:id/offers/:offerId/accept` | Accept a rider offer |
+| POST | `/api/riders/:id/batches/:batchId/accept` | Accept all offers in a dispatch batch |
 | POST | `/api/payments/webhook` | Process a signed payment webhook |
 | POST | `/api/support/ask` | Ask customer support |
 | POST | `/api/eval/actors` | Create evaluation actors when enabled |
 
 Refer to Swagger for the exact request schemas, response structures, authentication requirements, and available API operations.
+
+## Testing and Test Accounts
+
+No permanent shared production credentials are published in this repository.
+
+To test the API:
+
+1. Open the Swagger UI.
+2. Register an account using the registration endpoint.
+3. Authenticate using the login endpoint.
+4. Use the returned JWT with the Swagger Authorize feature.
+5. Follow the endpoint requirements for the relevant customer, restaurant, or rider workflow.
+
+For dispatch and evaluation workflows, use the evaluation actor endpoint in a local development environment with `EVAL_ENABLED=true`.
+
+Never use production credentials or real customer data for local testing.
 
 ## Order Lifecycle
 
@@ -289,9 +347,10 @@ Dispatch is asynchronous. The API does not perform rider discovery and assignmen
 3. The independent worker processes the job.
 4. Redis GEO identifies nearby riders.
 5. PostgreSQL transactions validate rider activity, location freshness, and available capacity.
-6. A rider offer is created and capacity is reserved.
-7. The rider can accept the offer before it expires.
-8. If the offer expires, the worker releases the reservation and schedules another dispatch attempt.
+6. Rider offers are created and capacity is reserved.
+7. Eligible orders can be grouped into a dispatch batch.
+8. The rider can accept an individual offer or the eligible batch before expiry.
+9. If an offer expires, the worker releases the reservation and schedules another dispatch attempt.
 
 The dispatch worker also periodically checks expired offers and marks riders offline when their heartbeat becomes stale.
 
@@ -475,25 +534,25 @@ Use a development or test database for simulation and load testing. These operat
 | `npm run worker` | Start the dispatch worker |
 | `npm run prisma:generate` | Generate Prisma client |
 | `npm run prisma:migrate` | Apply database migrations |
-| `npm test` | Run automated tests |
+| `npm test` | Run tests |
 | `npm run test:watch` | Run tests in watch mode |
 | `npm run simulator` | Run the simulator |
 | `npm run load-test` | Run the load test |
 
 ## Production Deployment Considerations
 
-The API and dispatch worker are separate processes and both are required for the complete application workflow.
-
 A production environment should provide:
 
 - Managed PostgreSQL.
 - Managed Redis.
 - Strong JWT and webhook secrets.
-- Separate API and background worker processes.
+- Reliable API and background worker processes.
 - HTTPS/TLS.
 - Database backups and monitoring.
 - Restricted database and Redis network access.
 - Secure environment-variable management.
+
+The current deployment uses a combined startup entry point to run the API and dispatch worker together. For a separate-process deployment, the API and worker must both be started and monitored.
 
 Typical production build and migration commands:
 
@@ -504,23 +563,20 @@ npm run build
 npm run prisma:migrate
 ```
 
-Start the API:
-
-```bash
-npm start
-```
-
-Start the worker separately:
-
-```bash
-npm run worker
-```
-
 The mock payment webhook is intended for evaluation and development. A production payment integration should also implement the provider's official verification, reconciliation, and settlement requirements.
 
-## AI Usage Disclosure
+## AI Usage Log
 
-AI assistance was used during development for implementation guidance, code drafting, debugging, and documentation. The resulting code and workflows were reviewed and tested through local builds, API testing, and dispatch simulations.
+AI assistance was used during development for the following activities:
+
+- Architecture planning and implementation guidance.
+- TypeScript and Express implementation assistance.
+- Debugging and troubleshooting application errors.
+- Prisma, PostgreSQL, Redis, and BullMQ troubleshooting.
+- API documentation and README improvements.
+- Reviewing test workflows and production verification steps.
+
+AI-generated suggestions were reviewed, adapted, and tested before being incorporated. The developer is responsible for the final implementation and understands the submitted code.
 
 ## Security Notes
 
