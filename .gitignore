@@ -7,3 +7,7 @@ coverage
 .env.*
 !.env.example
 *.tsbuildinfo
+
+# Local test credentials and temporary files
+.batch-test-token
+backups/
