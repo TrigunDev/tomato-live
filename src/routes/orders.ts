@@ -39,9 +39,121 @@ router.post('/:id/status', async (req,res,next) => { try {
   if(req.user!.role===Role.RIDER) { const rider=await prisma.rider.findUnique({where:{userId:req.user!.sub}}); if(!rider || current.riderId!==rider.id || !['PICKED_UP','DELIVERED'].includes(b.status)) throw new HttpError(403,'Rider may only update an assigned order to PICKED_UP or DELIVERED','FORBIDDEN'); }
   if(req.user!.role===Role.CUSTOMER) { if(current.customerId!==req.user!.sub || b.status!=='CANCELLED') throw new HttpError(403,'Customer may only cancel their own order','FORBIDDEN'); }
   if(![Role.CUSTOMER,Role.RESTAURANT,Role.RIDER,Role.ADMIN].includes(req.user!.role)) throw new HttpError(403,'Role cannot change order status','FORBIDDEN');
-  const updated=await prisma.$transaction(async tx=>{await tx.$queryRaw`SELECT id FROM "Order" WHERE id = ${current.id} FOR UPDATE`;const locked=await tx.order.findUnique({where:{id:current.id}});if(!locked||locked.status!==current.status)throw new HttpError(409,'Order changed concurrently','CONFLICT');const result=await tx.order.updateMany({where:{id:locked.id,status:locked.status},data:{status:b.status}});if(!result.count)throw new HttpError(409,'Order changed concurrently','CONFLICT');if(b.status==='CANCELLED'&&locked.riderId)await tx.rider.update({where:{id:locked.riderId},data:{activeLoad:{decrement:1}}});if(b.status==='CANCELLED'&&locked.activeOfferId){const offer=await tx.offer.findUnique({where:{id:locked.activeOfferId}});if(offer&&offer.status==='PENDING'){await tx.offer.update({where:{id:offer.id},data:{status:'EXPIRED',respondedAt:new Date()}});await tx.rider.update({where:{id:offer.riderId},data:{activeLoad:{decrement:1}}});}await tx.order.update({where:{id:locked.id},data:{activeOfferId:null}});}if(b.status==='DELIVERED'&&locked.riderId)await tx.rider.update({where:{id:locked.riderId},data:{activeLoad:{decrement:1}}});return tx.order.findUniqueOrThrow({where:{id:locked.id}});});
+  const outcome=await prisma.$transaction(async tx=>{
+    const initial=await tx.order.findUnique({where:{id:current.id}});
+    if(!initial)throw new HttpError(404,'Order not found','NOT_FOUND');
+
+    const initialOffer=initial.activeOfferId
+      ? await tx.offer.findUnique({where:{id:initial.activeOfferId}})
+      : null;
+
+    let batchOrders:string[]=[];
+    if(b.status==='CANCELLED'&&initialOffer?.dispatchBatchId){
+      await tx.$queryRaw`SELECT id FROM "DispatchBatch" WHERE id = ${initialOffer.dispatchBatchId} FOR UPDATE`;
+      const batch=await tx.dispatchBatch.findUnique({
+        where:{id:initialOffer.dispatchBatchId},
+        include:{offers:true}
+      });
+      if(batch){
+        batchOrders=batch.offers
+          .filter(o=>o.status==='PENDING')
+          .map(o=>o.orderId);
+      }
+    }
+
+    const ids=[...new Set([current.id,...batchOrders])].sort();
+    for(const id of ids){
+      await tx.$queryRaw`SELECT id FROM "Order" WHERE id = ${id} FOR UPDATE`;
+    }
+
+    const locked=await tx.order.findUnique({where:{id:current.id}});
+    if(!locked||locked.status!==current.status)
+      throw new HttpError(409,'Order changed concurrently','CONFLICT');
+
+    const result=await tx.order.updateMany({
+      where:{id:locked.id,status:locked.status},
+      data:{status:b.status}
+    });
+    if(!result.count)throw new HttpError(409,'Order changed concurrently','CONFLICT');
+
+    let redispatchIds:string[]=[];
+
+    if(b.status==='CANCELLED'&&locked.riderId){
+      await tx.rider.update({
+        where:{id:locked.riderId},
+        data:{activeLoad:{decrement:1}}
+      });
+    }
+
+    if(b.status==='CANCELLED'&&locked.activeOfferId){
+      const offer=await tx.offer.findUnique({where:{id:locked.activeOfferId}});
+
+      if(offer?.status==='PENDING'&&offer.dispatchBatchId){
+        const batchOffers=await tx.offer.findMany({
+          where:{
+            dispatchBatchId:offer.dispatchBatchId,
+            status:'PENDING'
+          }
+        });
+        const offerIds=batchOffers.map(o=>o.id);
+        const orderIds=batchOffers.map(o=>o.orderId);
+
+        if(offerIds.length){
+          await tx.offer.updateMany({
+            where:{id:{in:offerIds},status:'PENDING'},
+            data:{status:'EXPIRED',respondedAt:new Date()}
+          });
+          await tx.rider.update({
+            where:{id:offer.riderId},
+            data:{activeLoad:{decrement:offerIds.length}}
+          });
+          await tx.order.updateMany({
+            where:{id:{in:orderIds},activeOfferId:{in:offerIds}},
+            data:{activeOfferId:null}
+          });
+          redispatchIds=orderIds.filter(id=>id!==locked.id);
+        }
+      } else if(offer?.status==='PENDING'){
+        await tx.offer.update({
+          where:{id:offer.id},
+          data:{status:'EXPIRED',respondedAt:new Date()}
+        });
+        await tx.rider.update({
+          where:{id:offer.riderId},
+          data:{activeLoad:{decrement:1}}
+        });
+        await tx.order.update({
+          where:{id:locked.id},
+          data:{activeOfferId:null}
+        });
+      } else {
+        await tx.order.update({
+          where:{id:locked.id},
+          data:{activeOfferId:null}
+        });
+      }
+    }
+
+    if(b.status==='DELIVERED'&&locked.riderId){
+      await tx.rider.update({
+        where:{id:locked.riderId},
+        data:{activeLoad:{decrement:1}}
+      });
+    }
+
+    return {
+      order:await tx.order.findUniqueOrThrow({where:{id:locked.id}}),
+      redispatchIds
+    };
+  });
+
+  const updated=outcome.order;
+  for (const orderId of outcome.redispatchIds) {
+    await enqueueDispatch(orderId);
+  }
   await publishOrderEvent(updated.id,'order.status.changed',{status:updated.status}); if(updated.status==='READY') await enqueueDispatch(updated.id);
   res.json({id:updated.id,status:updated.status,total:Number(updated.total)});
  }catch(e){next(e);} });
 router.get('/:id', async (req,res,next)=>{try{const order=await prisma.order.findUnique({where:{id:req.params.id},include:{rider:{include:{user:true}},events:{orderBy:{createdAt:'desc'},take:10}}}); if(!order) throw new HttpError(404,'Order not found','NOT_FOUND'); if(req.user!.role===Role.CUSTOMER && order.customerId!==req.user!.sub) throw new HttpError(403,'Forbidden','FORBIDDEN'); if(req.user!.role===Role.RESTAURANT && order.restaurantId!==req.user!.sub) throw new HttpError(403,'Forbidden','FORBIDDEN'); if(req.user!.role===Role.RIDER){const rider=await prisma.rider.findUnique({where:{userId:req.user!.sub}});if(!rider||order.riderId!==rider.id)throw new HttpError(403,'Forbidden','FORBIDDEN');} res.json({id:order.id,status:order.status,total:Number(order.total),payment_status:order.paymentStatus,rider:order.rider?{id:order.rider.id,name:order.rider.user.name}:null,events:order.events});}catch(e){next(e);}});
 export default router;
+

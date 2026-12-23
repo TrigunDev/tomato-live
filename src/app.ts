@@ -301,7 +301,23 @@ const openapi = {
         }
       }
     },
-    '/riders/{id}/offers/{offerId}/accept': {
+    '/riders/{id}/batches/{batchId}/accept': {
+      post: {
+        summary: 'Accept both orders in own dispatch batch atomically (RIDER)',
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          { in: 'path', name: 'id', required: true, schema: { type: 'string', format: 'uuid' } },
+          { in: 'path', name: 'batchId', required: true, schema: { type: 'string', format: 'uuid' } }
+        ],
+        responses: {
+          '200': { description: 'Both batch orders assigned successfully' },
+          '401': { description: 'Authentication required' },
+          '403': { description: 'Batch belongs to another rider' },
+          '404': { description: 'Batch not found' },
+          '409': { description: 'Batch expired or one or more orders unavailable' }
+        }
+      }
+    },    '/riders/{id}/offers/{offerId}/accept': {
       post: {
         summary: 'Accept own dispatch offer (RIDER)',
         security: [{ bearerAuth: [] }],
@@ -513,3 +529,4 @@ app.use((
 });
 
 export default app;
+

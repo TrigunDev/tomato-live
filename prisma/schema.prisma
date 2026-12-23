@@ -35,81 +35,105 @@ enum OfferStatus {
   EXPIRED
   DECLINED
 }
+
 model User {
-  id String @id @default(uuid())
-  email String? @unique
-  passwordHash String?
-  name String?
-  role Role
-  createdAt DateTime @default(now())
-  rider Rider?
-  customerOrders Order[] @relation("CustomerOrders")
-  restaurantOrders Order[] @relation("RestaurantOrders")
+  id               String   @id @default(uuid())
+  email            String?  @unique
+  passwordHash     String?
+  name             String?
+  role             Role
+  createdAt        DateTime @default(now())
+  rider            Rider?
+  customerOrders   Order[]  @relation("CustomerOrders")
+  restaurantOrders Order[]  @relation("RestaurantOrders")
 }
+
 model Rider {
-  id String @id @default(uuid())
-  userId String @unique
-  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
-  capacity Int @default(2)
-  activeLoad Int @default(0)
-  isActive Boolean @default(true)
-  lastSeenAt DateTime?
-  offers Offer[]
-  orders Order[]
-  createdAt DateTime @default(now())
-  @@index([isActive,lastSeenAt])
+  id              String          @id @default(uuid())
+  userId          String          @unique
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  capacity        Int             @default(2)
+  activeLoad      Int             @default(0)
+  isActive        Boolean         @default(true)
+  lastSeenAt      DateTime?
+  offers          Offer[]
+  orders          Order[]
+  createdAt       DateTime        @default(now())
+  dispatchBatches DispatchBatch[]
+
+  @@index([isActive, lastSeenAt])
 }
+
 model Order {
-  id String @id @default(uuid())
-  customerId String
-  customer User @relation("CustomerOrders",fields:[customerId],references:[id])
-  restaurantId String
-  restaurant User @relation("RestaurantOrders",fields:[restaurantId],references:[id])
-  riderId String?
-  rider Rider? @relation(fields:[riderId],references:[id])
-  status OrderStatus @default(PLACED)
-  paymentStatus PaymentStatus @default(PENDING)
-  total Decimal @db.Decimal(10,2)
-  pickupLat Float
-  pickupLng Float
-  dropoffLat Float
-  dropoffLng Float
-  itemCount Int @default(1)
-  activeOfferId String? @unique
+  id             String        @id @default(uuid())
+  customerId     String
+  customer       User          @relation("CustomerOrders", fields: [customerId], references: [id])
+  restaurantId   String
+  restaurant     User          @relation("RestaurantOrders", fields: [restaurantId], references: [id])
+  riderId        String?
+  rider          Rider?        @relation(fields: [riderId], references: [id])
+  status         OrderStatus   @default(PLACED)
+  paymentStatus  PaymentStatus @default(PENDING)
+  total          Decimal       @db.Decimal(10, 2)
+  pickupLat      Float
+  pickupLng      Float
+  dropoffLat     Float
+  dropoffLng     Float
+  itemCount      Int           @default(1)
+  activeOfferId  String?       @unique
   idempotencyKey String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  offers Offer[]
-  events OrderEvent[]
-  @@unique([customerId,idempotencyKey])
-  @@index([status,createdAt])
-  @@index([riderId,status])
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  offers         Offer[]
+  events         OrderEvent[]
+
+  @@unique([customerId, idempotencyKey])
+  @@index([status, createdAt])
+  @@index([riderId, status])
 }
+
 model Offer {
-  id String @id @default(uuid())
-  orderId String
-  order Order @relation(fields:[orderId],references:[id],onDelete:Cascade)
-  riderId String
-  rider Rider @relation(fields:[riderId],references:[id])
-  status OfferStatus @default(PENDING)
-  expiresAt DateTime
-  createdAt DateTime @default(now())
-  respondedAt DateTime?
-  @@index([orderId,status])
-  @@index([riderId,status])
+  id              String         @id @default(uuid())
+  orderId         String
+  order           Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  riderId         String
+  rider           Rider          @relation(fields: [riderId], references: [id])
+  status          OfferStatus    @default(PENDING)
+  expiresAt       DateTime
+  createdAt       DateTime       @default(now())
+  respondedAt     DateTime?
+  dispatchBatch   DispatchBatch? @relation(fields: [dispatchBatchId], references: [id])
+  dispatchBatchId String?
+
+  @@index([orderId, status])
+  @@index([riderId, status])
 }
+
 model PaymentEvent {
-  id String @id
-  orderId String
-  amount Decimal @db.Decimal(10,2)
+  id          String   @id
+  orderId     String
+  amount      Decimal  @db.Decimal(10, 2)
   processedAt DateTime @default(now())
 }
+
 model OrderEvent {
-  id String @id @default(uuid())
-  orderId String
-  order Order @relation(fields:[orderId],references:[id],onDelete:Cascade)
-  type String
-  payload Json
+  id        String   @id @default(uuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  type      String
+  payload   Json
   createdAt DateTime @default(now())
-  @@index([orderId,createdAt])
+
+  @@index([orderId, createdAt])
+}
+
+model DispatchBatch {
+  id        String   @id @default(uuid())
+  riderId   String
+  rider     Rider    @relation(fields: [riderId], references: [id])
+  offers    Offer[]
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([riderId, expiresAt])
 }
