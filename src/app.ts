@@ -514,6 +514,24 @@ const openapi = {
     }
   }
 };
+app.get('/', (_req, res) => {
+  res.type('html').send(`
+    <!DOCTYPE html>
+    <html lang="en">
+      <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Tomato Live API</title>
+      </head>
+      <body>
+        <h1>Tomato Live API</h1>
+        <p>Food delivery backend with automated rider dispatch and live order tracking.</p>
+        <p><a href="/docs">View API Documentation</a></p>
+        <p><a href="/health">Check API Health</a></p>
+      </body>
+    </html>
+  `);
+});
 app.get('/health', (_req, res) => res.json({ ok: true }));
 
 app.get('/docs.json', (_req, res) => res.json(openapi));
