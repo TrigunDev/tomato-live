@@ -154,6 +154,18 @@ I added a restaurant menu API that lets authenticated restaurant accounts manage
 
 Each menu item includes a name, optional description, price, and availability status. Only authenticated restaurant accounts can access these endpoints, and each restaurant can manage only its own menu items.
 
+### E5 — Customer Menu Browsing
+
+I added an endpoint that allows authenticated customers to browse a restaurant's available menu items.
+
+**Endpoint:**
+
+- `GET /api/restaurants/{restaurantId}/menu` — view available menu items for a restaurant.
+
+The response includes the restaurant's ID and name, along with each available item's ID, name, description, and price. Unavailable menu items are excluded.
+
+Access is restricted to authenticated customer accounts.
+
 ---
 
 ## 4. Order Lifecycle
