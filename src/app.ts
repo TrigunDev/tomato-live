@@ -7,6 +7,7 @@ import swaggerUi from 'swagger-ui-express';
 import auth from './routes/auth';
 import orders from './routes/orders';
 import menu from './routes/menu';
+import restaurantMenu from './routes/restaurant-menu';
 import riders from './routes/riders';
 import payments from './routes/payments';
 import support from './routes/support';
@@ -532,7 +533,27 @@ const openapi = {
         }
       }
     },
-    '/menu': {
+    '/restaurants/{restaurantId}/menu': {
+      get: {
+        summary: 'Browse available menu items for a restaurant (CUSTOMER)',
+        description: 'Returns only available menu items belonging to the specified restaurant.',
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            in: 'path',
+            name: 'restaurantId',
+            required: true,
+            schema: { type: 'string', format: 'uuid' }
+          }
+        ],
+        responses: {
+          '200': { description: 'Restaurant details and available menu items' },
+          '401': { description: 'Authentication required' },
+          '403': { description: 'Customer role required' },
+          '404': { description: 'Restaurant not found' }
+        }
+      }
+    },    '/menu': {
       get: {
         summary: 'List own restaurant menu (RESTAURANT)',
         security: [{ bearerAuth: [] }],
@@ -677,6 +698,7 @@ app.use('/api/orders', tracking);
 app.use('/api', generalLimiter);
 app.use('/api/orders', orders);
 app.use('/api/menu', menu);
+app.use('/api/restaurants', restaurantMenu);
 app.use('/api/riders', riders);
 app.use('/api/support', support);
 app.use('/api/eval', evalRoutes);
