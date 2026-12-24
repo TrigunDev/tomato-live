@@ -142,6 +142,18 @@ Only authenticated restaurant accounts can access this endpoint. Each restaurant
 
 Restaurants can also update order statuses through the existing order status endpoint, subject to the order lifecycle and restaurant ownership checks.
 
+### E4 — Restaurant Menu Management
+
+I added a restaurant menu API that lets authenticated restaurant accounts manage their own menu items.
+
+**Endpoints:**
+
+- `POST /api/menu` — create a menu item.
+- `GET /api/menu` — list the restaurant's menu items.
+- `PATCH /api/menu/{id}` — update an item's name, description, price, or availability.
+
+Each menu item includes a name, optional description, price, and availability status. Only authenticated restaurant accounts can access these endpoints, and each restaurant can manage only its own menu items.
+
 ---
 
 ## 4. Order Lifecycle
