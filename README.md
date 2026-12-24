@@ -1,12 +1,12 @@
 # Tomato Live — Food Delivery Backend
 
-I built Tomato Live as a food delivery backend focused on reliable order processing, automatic rider assignment, payment verification, and live delivery tracking.
+I built Tomato Live as a food delivery backend focused on reliable order processing, automatic rider assignment, payment verification, restaurant operations, and live delivery tracking.
 
-The project is built with TypeScript, Express, PostgreSQL, Redis, Prisma, and BullMQ. I also added features beyond the original hackathon requirements, including batch delivery and customer order history.
+The project is built with TypeScript, Express, PostgreSQL, Redis, Prisma, and BullMQ. Along with the original hackathon requirements, I implemented additional features including batch delivery, customer order history, restaurant order management, restaurant menu management, and customer menu browsing.
 
 **Live API:** https://tomato-live-api-x6ea.onrender.com  
 **Explore API Endpoints:** https://tomato-live-api-x6ea.onrender.com/docs  
-**Check API Health:** https://tomato-live-api-x6ea.onrender.com/health  
+**Check API Health:** https://tomato-live-api-x6ea.onrender.com/health
 
 ---
 
@@ -23,7 +23,7 @@ The project is built with TypeScript, Express, PostgreSQL, Redis, Prisma, and Bu
 | Server-Sent Events | Live order tracking |
 | Jest | Automated testing |
 | Docker | Local development and deployment |
-| Swagger | API documentation |
+| Swagger / OpenAPI | API documentation |
 
 ---
 
@@ -47,6 +47,7 @@ Registration currently supports customer accounts. Other roles are handled throu
 - Orders follow a controlled status transition system.
 - Invalid status transitions are rejected.
 - Payment status is checked before an order can move to READY.
+- Eligible orders can be cancelled through the existing order status endpoint.
 
 ### M3 — Rider Location and Availability
 
@@ -62,12 +63,14 @@ Registration currently supports customer accounts. Other roles are handled throu
 - Rider capacity and active workload are checked.
 - Database transactions and locking help prevent conflicting assignments.
 - Dispatch jobs support retries.
+- Offer expiration and dispatch maintenance are handled by the backend.
 
 ### M5 — Live Order Tracking
 
 - Customers can track their orders through Server-Sent Events (SSE).
 - Redis Pub/Sub distributes order updates.
 - Tracking provides order status updates and delivery ETA information.
+- Order events are persisted and published for live tracking.
 
 ### M6 — Payment Verification
 
@@ -75,6 +78,7 @@ Registration currently supports customer accounts. Other roles are handled throu
 - Timestamp validation helps reject stale webhook requests.
 - Duplicate webhook processing is prevented.
 - Payment amounts are validated before payment status is updated.
+- Orders with invalid or closed states are not accepted for payment processing.
 
 ### M7 — AI-Based Customer Support
 
@@ -93,22 +97,15 @@ These features go beyond the core hackathon requirements.
 
 I added batch delivery so a rider can accept multiple eligible orders together.
 
-**Endpoint:**
-
-`POST /api/riders/{riderId}/batches/{batchId}/accept`
-
 - Eligible orders can be grouped into a dispatch batch.
 - Offers belonging to the same batch share a batch ID.
 - Riders can accept a batch through a dedicated API endpoint.
 - Batch assignment uses database transactions to help maintain consistency.
+- Batch-related cancellation and offer cleanup are handled by the dispatch workflow.
 
 ### E2 — Customer Order History
 
 I added a customer order history API so customers can view their previous and active orders.
-
-**Endpoint:**
-
-`GET /api/orders`
 
 It supports:
 
@@ -124,10 +121,6 @@ Each customer can access only their own orders.
 ### E3 — Restaurant Order Management
 
 I added a restaurant order management API so restaurant accounts can view and manage orders assigned to their restaurant.
-
-**Endpoint:**
-
-`GET /api/orders/restaurant`
 
 It supports:
 
@@ -146,23 +139,17 @@ Restaurants can also update order statuses through the existing order status end
 
 I added a restaurant menu API that lets authenticated restaurant accounts manage their own menu items.
 
-**Endpoints:**
+Each menu item includes a name, optional description, price, and availability status.
 
-- `POST /api/menu` — create a menu item.
-- `GET /api/menu` — list the restaurant's menu items.
-- `PATCH /api/menu/{id}` — update an item's name, description, price, or availability.
-
-Each menu item includes a name, optional description, price, and availability status. Only authenticated restaurant accounts can access these endpoints, and each restaurant can manage only its own menu items.
+Only authenticated restaurant accounts can access these endpoints, and each restaurant can manage only its own menu items.
 
 ### E5 — Customer Menu Browsing
 
 I added an endpoint that allows authenticated customers to browse a restaurant's available menu items.
 
-**Endpoint:**
+The response includes the restaurant's ID and name, along with each available item's ID, name, description, and price.
 
-- `GET /api/restaurants/{restaurantId}/menu` — view available menu items for a restaurant.
-
-The response includes the restaurant's ID and name, along with each available item's ID, name, description, and price. Unavailable menu items are excluded.
+Unavailable menu items are excluded from the response.
 
 Access is restricted to authenticated customer accounts.
 
@@ -176,31 +163,56 @@ The order status flow is:
 
 An order can also be cancelled where the transition rules allow it.
 
-An order must have a successful payment before it can move to READY.
+Customers can cancel their own eligible orders. Restaurants and riders can perform their permitted status transitions, subject to role and ownership checks.
+
+The backend also handles related dispatch cleanup when an order is cancelled, including active offers, rider workload adjustments, and affected batch offers.
 
 ---
 
-## 5. Dispatch and Tracking Design
+## 5. Database Design
 
-PostgreSQL is the source of truth for orders, users, payments, and assignments.
+I use PostgreSQL as the primary database and Prisma ORM to manage the schema and migrations.
 
-Redis is used for rider geospatial discovery, location data, and Pub/Sub events. BullMQ handles asynchronous dispatch jobs so that order creation does not need to wait for the complete rider assignment process.
+The main database models include:
 
-During dispatch, the system checks rider availability, location freshness, distance, and capacity before attempting assignment. Database transactions and locking help prevent multiple workers from assigning conflicting orders.
-
-For tracking, the API sends an initial order snapshot and subsequent updates through SSE.
+| Model | Purpose |
+|---|---|
+| User | Customer, restaurant, rider, and admin account information |
+| Rider | Rider availability, location-related information, and capacity |
+| Order | Order details, ownership, status, payment status, and assignment |
+| Offer | Rider dispatch offers and their status |
+| PaymentEvent | Processed payment webhook records |
+| OrderEvent | Persisted order lifecycle and tracking events |
+| DispatchBatch | Groups orders for batch delivery |
+| MenuItem | Restaurant menu items and availability |
 
 ---
 
-## 6. API Documentation
+## 6. Dispatch and Tracking Design
+
+Order creation does not need to wait for the complete rider assignment process. Instead, the backend queues dispatch work through BullMQ.
+
+During dispatch, the system checks:
+
+- Rider availability.
+- Location freshness.
+- Distance from the pickup location.
+- Rider capacity and active workload.
+- Existing assignments and active offers.
+
+Database transactions and row locking help prevent multiple workers from assigning conflicting orders.
+
+Dispatch jobs support retries, and maintenance logic handles expired offers and stale rider availability.
+
+For tracking, the API sends an initial order snapshot and subsequent updates through Server-Sent Events. Redis Pub/Sub distributes real-time events, while order events are also persisted in PostgreSQL.
+
+---
+
+## 7. API Documentation
 
 I maintain the API documentation in the Express application using OpenAPI and Swagger UI.
 
-Open the live documentation:
-
-https://tomato-live-api-x6ea.onrender.com/docs
-
-Main API routes include:
+### Main API Endpoints
 
 | Method | Endpoint | Purpose |
 |---|---|---|
@@ -208,6 +220,7 @@ Main API routes include:
 | POST | `/api/auth/login` | Login |
 | POST | `/api/orders` | Create an order |
 | GET | `/api/orders` | Customer order history |
+| GET | `/api/orders/restaurant` | Restaurant order listing |
 | GET | `/api/orders/{id}` | Get order details |
 | POST | `/api/orders/{id}/status` | Update order status |
 | GET | `/api/orders/{id}/track` | Track an order |
@@ -215,15 +228,21 @@ Main API routes include:
 | GET | `/api/riders/{id}/offers` | Get rider offers |
 | POST | `/api/riders/{id}/offers/{offerId}/accept` | Accept an offer |
 | POST | `/api/riders/{id}/batches/{batchId}/accept` | Accept a batch |
+| POST | `/api/menu` | Create a restaurant menu item |
+| GET | `/api/menu` | List restaurant menu items |
+| PATCH | `/api/menu/{id}` | Update a restaurant menu item |
+| GET | `/api/restaurants/{restaurantId}/menu` | Browse available restaurant menu items |
 | POST | `/api/payments/webhook` | Process payment webhook |
 | POST | `/api/support/ask` | Ask customer support |
 | POST | `/api/eval/actors` | Evaluation actor setup |
+
+All protected endpoints require the appropriate authentication and role permissions.
 
 The evaluation endpoint is controlled by the `EVAL_ENABLED` environment setting. Production startup currently rejects enabling it, so evaluation deployment configuration must be handled separately.
 
 ---
 
-## 7. Local Setup
+## 8. Local Setup
 
 ### Requirements
 
@@ -242,6 +261,8 @@ npm install
 ### Configure environment variables
 
 Create a `.env` file in the project root.
+
+Example local development configuration:
 
 ```env
 NODE_ENV=development
@@ -264,6 +285,8 @@ SUPPORT_AI_MODEL=openai/gpt-oss-20b
 ```
 
 Use your own local database and Redis credentials. Never commit real secrets to GitHub.
+
+`EVAL_ENABLED=true` is intended for local evaluation development. Production startup currently rejects this setting, so keep it disabled in production.
 
 ### Start PostgreSQL and Redis
 
@@ -299,7 +322,7 @@ Health check:
 
 ---
 
-## 8. Testing
+## 9. Testing
 
 I use Jest for automated tests.
 
@@ -321,7 +344,7 @@ Build the project:
 npm run build
 ```
 
-### Test results
+### Recorded Test Results
 
 The recorded automated test run passed:
 
@@ -334,7 +357,7 @@ These are results from my recorded test runs, not a claim of a production-scale 
 
 ---
 
-## 9. Deployment
+## 10. Deployment
 
 I deployed the backend using:
 
@@ -352,25 +375,30 @@ The free Render service may take some time to respond after periods of inactivit
 
 ---
 
-## 10. AI Usage
+## 11. AI Usage
 
-I used AI assistance during development for debugging, reviewing implementation approaches, and improving documentation. I made the implementation and integration decisions, tested the backend, and verified the deployed API.
+I used AI assistance during development for debugging, reviewing implementation approaches, and improving documentation.
+
+I made the implementation and integration decisions, tested the backend, and verified the deployed API.
 
 ---
 
-## 11. Project Status
+## 12. Project Status
 
 | Area | Status |
 |---|---|
 | Authentication and roles | Implemented |
 | Order management and idempotency | Implemented |
+| Order lifecycle and cancellation | Implemented |
 | Rider location and availability | Implemented |
-| Automatic dispatch | Implemented |
+| Automatic rider dispatch | Implemented |
 | Live order tracking | Implemented |
 | Payment webhook verification | Implemented |
 | AI customer support | Implemented |
 | Batch delivery | Added |
 | Customer order history | Added |
+| Restaurant order management | Added |
+| Restaurant menu management | Added |
+| Customer menu browsing | Added |
 | Swagger documentation | Updated |
 | Backend deployment | Live |
-
