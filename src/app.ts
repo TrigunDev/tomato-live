@@ -6,6 +6,7 @@ import swaggerUi from 'swagger-ui-express';
 
 import auth from './routes/auth';
 import orders from './routes/orders';
+import menu from './routes/menu';
 import riders from './routes/riders';
 import payments from './routes/payments';
 import support from './routes/support';
@@ -531,7 +532,75 @@ const openapi = {
         }
       }
     },
-    '/eval/actors': {
+    '/menu': {
+      get: {
+        summary: 'List own restaurant menu (RESTAURANT)',
+        security: [{ bearerAuth: [] }],
+        responses: {
+          '200': { description: 'Restaurant menu items' },
+          '401': { description: 'Authentication required' },
+          '403': { description: 'Restaurant role required' }
+        }
+      },
+      post: {
+        summary: 'Create a restaurant menu item (RESTAURANT)',
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['name', 'price'],
+                properties: {
+                  name: { type: 'string', maxLength: 120 },
+                  description: { type: 'string', maxLength: 500 },
+                  price: { type: 'number', minimum: 0.01 }
+                }
+              }
+            }
+          }
+        },
+        responses: {
+          '201': { description: 'Menu item created' },
+          '400': { description: 'Validation error' },
+          '401': { description: 'Authentication required' },
+          '403': { description: 'Restaurant role required' }
+        }
+      }
+    },
+    '/menu/{id}': {
+      patch: {
+        summary: 'Update own restaurant menu item (RESTAURANT)',
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          { in: 'path', name: 'id', required: true, schema: { type: 'string' } }
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  name: { type: 'string', maxLength: 120 },
+                  description: { type: 'string', maxLength: 500 },
+                  price: { type: 'number', minimum: 0.01 },
+                  isAvailable: { type: 'boolean' }
+                }
+              }
+            }
+          }
+        },
+        responses: {
+          '200': { description: 'Menu item updated' },
+          '400': { description: 'Validation error' },
+          '401': { description: 'Authentication required' },
+          '403': { description: 'Restaurant role required' },
+          '404': { description: 'Menu item not found' }
+        }
+      }
+    },    '/eval/actors': {
       post: {
         summary: 'Create evaluation actors (evaluation mode only)',
         description: 'Available only when EVAL_ENABLED=true. Must remain disabled in production.',
@@ -607,6 +676,7 @@ app.use('/api/orders', tracking);
 
 app.use('/api', generalLimiter);
 app.use('/api/orders', orders);
+app.use('/api/menu', menu);
 app.use('/api/riders', riders);
 app.use('/api/support', support);
 app.use('/api/eval', evalRoutes);
@@ -668,4 +738,6 @@ app.use((
 });
 
 export default app;
+
+
 

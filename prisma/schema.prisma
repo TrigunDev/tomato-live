@@ -46,6 +46,7 @@ model User {
   rider            Rider?
   customerOrders   Order[]  @relation("CustomerOrders")
   restaurantOrders Order[]  @relation("RestaurantOrders")
+  menuItems        MenuItem[] @relation("RestaurantMenu")
 }
 
 model Rider {
@@ -137,3 +138,18 @@ model DispatchBatch {
 
   @@index([riderId, expiresAt])
 }
+
+model MenuItem {
+  id           String   @id @default(uuid())
+  restaurantId String
+  restaurant   User     @relation("RestaurantMenu", fields: [restaurantId], references: [id], onDelete: Cascade)
+  name         String
+  description  String?
+  price        Decimal  @db.Decimal(10, 2)
+  isAvailable  Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([restaurantId, isAvailable])
+}
+
