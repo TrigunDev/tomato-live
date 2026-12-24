@@ -203,6 +203,88 @@ router.get('/', allow(Role.CUSTOMER), async (req, res, next) => {
   }
 });
 
+
+// Restaurant order management with filtering and pagination
+router.get('/restaurant', allow(Role.RESTAURANT), async (req, res, next) => {
+  try {
+    const querySchema = z.object({
+      page: z.coerce.number().int().min(1).default(1),
+      limit: z.coerce.number().int().min(1).max(50).default(10),
+      status: z.enum(['active', 'previous', 'all']).default('all'),
+    });
+
+    const { page, limit, status } = querySchema.parse(req.query);
+
+    const statusFilter: Prisma.OrderWhereInput =
+      status === 'active'
+        ? {
+            status: {
+              in: [
+                OrderStatus.PLACED,
+                OrderStatus.ACCEPTED,
+                OrderStatus.READY,
+                OrderStatus.PICKED_UP,
+              ],
+            },
+          }
+        : status === 'previous'
+          ? {
+              status: {
+                in: [
+                  OrderStatus.DELIVERED,
+                  OrderStatus.CANCELLED,
+                ],
+              },
+            }
+          : {};
+
+    const where: Prisma.OrderWhereInput = {
+      restaurantId: req.user!.sub,
+      ...statusFilter,
+    };
+
+    const [orders, total] = await prisma.$transaction([
+      prisma.order.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip: (page - 1) * limit,
+        take: limit,
+        include: {
+          customer: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
+        },
+      }),
+      prisma.order.count({ where }),
+    ]);
+
+    res.json({
+      orders: orders.map((order) => ({
+        id: order.id,
+        status: order.status,
+        total: Number(order.total),
+        payment_status: order.paymentStatus,
+        item_count: order.itemCount,
+        customer: order.customer,
+        created_at: order.createdAt,
+        updated_at: order.updatedAt,
+      })),
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+        hasNextPage: page * limit < total,
+        hasPreviousPage: page > 1,
+      },
+    });
+  } catch (e) {
+    next(e);
+  }
+});
 // Update order status
 router.post('/:id/status', async (req, res, next) => {
   try {

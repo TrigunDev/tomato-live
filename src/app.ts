@@ -254,7 +254,68 @@ const openapi = {
         }
       }
     },
-    '/orders/{id}': {
+    '/orders/restaurant': {
+      get: {
+        summary: 'List restaurant orders (RESTAURANT)',
+        description: 'Returns only orders belonging to the authenticated restaurant. Active includes PLACED, ACCEPTED, READY and PICKED_UP. Previous includes DELIVERED and CANCELLED. Results are newest first.',
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          { in: 'query', name: 'status', schema: { type: 'string', enum: ['active', 'previous', 'all'], default: 'all' } },
+          { in: 'query', name: 'page', schema: { type: 'integer', minimum: 1, default: 1 } },
+          { in: 'query', name: 'limit', schema: { type: 'integer', minimum: 1, maximum: 50, default: 10 } }
+        ],
+        responses: {
+          '200': {
+            description: 'Restaurant orders and pagination metadata',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    orders: {
+                      type: 'array',
+                      items: {
+                        type: 'object',
+                        properties: {
+                          id: { type: 'string' },
+                          status: { $ref: '#/components/schemas/OrderStatus' },
+                          total: { type: 'number' },
+                          payment_status: { type: 'string' },
+                          item_count: { type: 'integer' },
+                          customer: {
+                            type: 'object',
+                            properties: {
+                              id: { type: 'string' },
+                              name: { type: 'string', nullable: true }
+                            }
+                          },
+                          created_at: { type: 'string', format: 'date-time' },
+                          updated_at: { type: 'string', format: 'date-time' }
+                        }
+                      }
+                    },
+                    pagination: {
+                      type: 'object',
+                      properties: {
+                        page: { type: 'integer' },
+                        limit: { type: 'integer' },
+                        total: { type: 'integer' },
+                        totalPages: { type: 'integer' },
+                        hasNextPage: { type: 'boolean' },
+                        hasPreviousPage: { type: 'boolean' }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          '400': { description: 'Invalid query parameters' },
+          '401': { description: 'Authentication required' },
+          '403': { description: 'Restaurant role required' }
+        }
+      }
+    },    '/orders/{id}': {
       get: {
         summary: 'Get order details (authorized owner or assigned rider)',
         security: [{ bearerAuth: [] }],
