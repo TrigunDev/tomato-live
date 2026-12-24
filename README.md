@@ -1,5 +1,3 @@
-
-
 # Tomato Live — Food Delivery Backend
 
 I built Tomato Live as a food delivery backend focused on reliable order processing, automatic rider assignment, payment verification, and live delivery tracking.
@@ -95,14 +93,14 @@ These features go beyond the core hackathon requirements.
 
 I added batch delivery so a rider can accept multiple eligible orders together.
 
+**Endpoint:**
+
+`POST /api/riders/{riderId}/batches/{batchId}/accept`
+
 - Eligible orders can be grouped into a dispatch batch.
 - Offers belonging to the same batch share a batch ID.
 - Riders can accept a batch through a dedicated API endpoint.
 - Batch assignment uses database transactions to help maintain consistency.
-
-**Endpoint:**
-
-`POST /api/riders/{riderId}/batches/{batchId}/accept`
 
 ### E2 — Customer Order History
 
@@ -122,6 +120,27 @@ It supports:
 The API returns order details, restaurant information, item count, payment status, and pagination metadata.
 
 Each customer can access only their own orders.
+
+### E3 — Restaurant Order Management
+
+I added a restaurant order management API so restaurant accounts can view and manage orders assigned to their restaurant.
+
+**Endpoint:**
+
+`GET /api/orders/restaurant`
+
+It supports:
+
+- `status=active` — currently active orders.
+- `status=previous` — delivered and cancelled orders.
+- `status=all` — all restaurant orders.
+- Pagination using `page` and `limit`.
+- Customer details in order responses.
+- Restaurant-specific order filtering.
+
+Only authenticated restaurant accounts can access this endpoint. Each restaurant can view only its own orders.
+
+Restaurants can also update order statuses through the existing order status endpoint, subject to the order lifecycle and restaurant ownership checks.
 
 ---
 
