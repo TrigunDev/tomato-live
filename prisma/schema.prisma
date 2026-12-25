@@ -47,6 +47,8 @@ model User {
   customerOrders   Order[]  @relation("CustomerOrders")
   restaurantOrders Order[]  @relation("RestaurantOrders")
   menuItems        MenuItem[] @relation("RestaurantMenu")
+  customerReviews   Review[] @relation("CustomerReviews")
+  restaurantReviews Review[] @relation("RestaurantReviews")
 }
 
 model Rider {
@@ -87,6 +89,7 @@ model Order {
   updatedAt      DateTime      @updatedAt
   offers         Offer[]
   events         OrderEvent[]
+  review         Review?
 
   @@unique([customerId, idempotencyKey])
   @@index([status, createdAt])
@@ -153,3 +156,20 @@ model MenuItem {
   @@index([restaurantId, isAvailable])
 }
 
+
+model Review {
+  id           String   @id @default(uuid())
+  orderId      String   @unique
+  order        Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  customerId   String
+  customer     User     @relation("CustomerReviews", fields: [customerId], references: [id], onDelete: Cascade)
+  restaurantId String
+  restaurant   User     @relation("RestaurantReviews", fields: [restaurantId], references: [id], onDelete: Cascade)
+  rating       Int
+  comment      String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([restaurantId, createdAt])
+  @@index([customerId, createdAt])
+}

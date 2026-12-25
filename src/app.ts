@@ -6,6 +6,7 @@ import swaggerUi from 'swagger-ui-express';
 
 import auth from './routes/auth';
 import orders from './routes/orders';
+import reviews from './routes/reviews';
 import menu from './routes/menu';
 import restaurantMenu from './routes/restaurant-menu';
 import riders from './routes/riders';
@@ -553,6 +554,69 @@ const openapi = {
           '404': { description: 'Restaurant not found' }
         }
       }
+    },
+    '/reviews': {
+      post: {
+        summary: 'Submit a restaurant review for a delivered order (CUSTOMER)',
+        description: 'Allows a customer to submit one 1–5 star review per delivered order, with an optional comment.',
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['order_id', 'rating'],
+                properties: {
+                  order_id: { type: 'string', format: 'uuid' },
+                  rating: { type: 'integer', minimum: 1, maximum: 5 },
+                  comment: { type: 'string', maxLength: 1000 }
+                }
+              }
+            }
+          }
+        },
+        responses: {
+          '201': { description: 'Review submitted successfully' },
+          '400': { description: 'Order is not delivered or validation failed' },
+          '401': { description: 'Authentication required' },
+          '403': { description: 'Customer role required' },
+          '404': { description: 'Order not found' },
+          '409': { description: 'Order already reviewed' }
+        }
+      }
+    },
+    '/restaurants/{restaurantId}/reviews': {
+      get: {
+        summary: 'List restaurant reviews with pagination (CUSTOMER)',
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          { in: 'path', name: 'restaurantId', required: true, schema: { type: 'string', format: 'uuid' } },
+          { in: 'query', name: 'page', schema: { type: 'integer', minimum: 1, default: 1 } },
+          { in: 'query', name: 'limit', schema: { type: 'integer', minimum: 1, maximum: 50, default: 10 } }
+        ],
+        responses: {
+          '200': { description: 'Restaurant reviews and pagination metadata' },
+          '401': { description: 'Authentication required' },
+          '403': { description: 'Customer role required' },
+          '404': { description: 'Restaurant not found' }
+        }
+      }
+    },
+    '/restaurants/{restaurantId}/rating': {
+      get: {
+        summary: 'Get restaurant average rating and review count (CUSTOMER)',
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          { in: 'path', name: 'restaurantId', required: true, schema: { type: 'string', format: 'uuid' } }
+        ],
+        responses: {
+          '200': { description: 'Restaurant average rating and total review count' },
+          '401': { description: 'Authentication required' },
+          '403': { description: 'Customer role required' },
+          '404': { description: 'Restaurant not found' }
+        }
+      }
     },    '/menu': {
       get: {
         summary: 'List own restaurant menu (RESTAURANT)',
@@ -697,8 +761,11 @@ app.use('/api/orders', tracking);
 
 app.use('/api', generalLimiter);
 app.use('/api/orders', orders);
+app.use('/api', reviews);
+
 app.use('/api/menu', menu);
 app.use('/api/restaurants', restaurantMenu);
+
 app.use('/api/riders', riders);
 app.use('/api/support', support);
 app.use('/api/eval', evalRoutes);
@@ -760,6 +827,10 @@ app.use((
 });
 
 export default app;
+
+
+
+
 
 
 
