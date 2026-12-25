@@ -871,7 +871,145 @@ app.get('/', (_req, res) => {
       </body>
     </html>
   `);
-});app.get('/health', (_req, res) => res.json({ ok: true }));
+});app.get('/health', (_req, res) => {
+  res.status(200).type('html').send(`
+    <!DOCTYPE html>
+    <html lang="en">
+      <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="theme-color" content="#101014">
+        <title>Tomato Live | System Status</title>
+        <style>
+          * { box-sizing: border-box; }
+
+          body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            font-family: Arial, Helvetica, sans-serif;
+            color: #f8fafc;
+            background:
+              radial-gradient(ellipse at 15% 15%, rgba(220, 38, 38, .20), transparent 42%),
+              radial-gradient(ellipse at 85% 85%, rgba(153, 27, 27, .16), transparent 42%),
+              #101014;
+          }
+
+          .card {
+            width: 100%;
+            max-width: 680px;
+            padding: 58px 42px;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,.10);
+            border-radius: 24px;
+            background: rgba(255,255,255,.045);
+            box-shadow: 0 24px 80px rgba(0,0,0,.35);
+          }
+
+          .eyebrow {
+            color: #f87171;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+          }
+
+          h1 {
+            margin: 16px 0 12px;
+            font-size: clamp(38px, 8vw, 58px);
+            letter-spacing: -2px;
+          }
+
+          h1 span { color: #ef4444; }
+
+          .description {
+            margin: 0 auto 34px;
+            max-width: 440px;
+            color: #a1a1aa;
+            line-height: 1.7;
+          }
+
+          .status {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 20px;
+            border: 1px solid rgba(34,197,94,.28);
+            border-radius: 999px;
+            background: rgba(34,197,94,.10);
+            color: #4ade80;
+            font-size: 14px;
+            font-weight: 700;
+          }
+
+          .dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: #22c55e;
+            box-shadow: 0 0 12px rgba(34,197,94,.8);
+          }
+
+          .health {
+            margin-top: 28px;
+            padding: 22px;
+            text-align: left;
+            border: 1px solid rgba(255,255,255,.09);
+            border-radius: 16px;
+            background: rgba(0,0,0,.18);
+          }
+
+          .health-label {
+            color: #a1a1aa;
+            font-size: 13px;
+          }
+
+          .health-value {
+            margin-top: 9px;
+            color: #4ade80;
+            font-size: 25px;
+            font-weight: 700;
+          }
+
+          footer {
+            margin-top: 34px;
+            color: #71717a;
+            font-size: 11px;
+            letter-spacing: 1.5px;
+          }
+
+          @media (max-width: 520px) {
+            .card { padding: 42px 22px; }
+          }
+        </style>
+      </head>
+      <body>
+        <main class="card">
+          <div class="eyebrow">Food Delivery Backend</div>
+          <h1>Tomato <span>Live</span></h1>
+          <p class="description">
+            Real-time delivery infrastructure. Monitoring API availability and system status.
+          </p>
+
+          <div class="status">
+            <span class="dot"></span>
+            System Operational
+          </div>
+
+          <section class="health">
+            <div class="health-label">API Health Status</div>
+            <div class="health-value">Healthy</div>
+          </section>
+
+          <footer>POWERED BY TYPESCRIPT · EXPRESS · REDIS · POSTGRESQL</footer>
+        </main>
+      </body>
+    </html>
+  `);
+});
 
 app.get('/docs.json', (_req, res) => res.json(openapi));
 app.use('/docs', swaggerUi.serve, swaggerUi.setup(openapi));
