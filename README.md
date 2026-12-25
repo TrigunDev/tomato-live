@@ -252,6 +252,7 @@ I maintain the API documentation in the Express application using OpenAPI and Sw
 | POST | `/api/payments/webhook` | Process payment webhook |
 | POST | `/api/support/ask` | Ask customer support |
 | POST | `/api/eval/actors` | Evaluation actor setup |
+| GET | `/health` | Display API health status (System Operational / Healthy) |
 
 All protected endpoints require the appropriate authentication and role permissions.
 
@@ -333,9 +334,11 @@ Swagger documentation:
 
 `http://localhost:3000/docs`
 
-Health check:
+Health status page:
 
 `http://localhost:3000/health`
+
+Displays the Tomato Live system status, including the System Operational indicator and API health status.
 
 ---
 
@@ -419,4 +422,5 @@ I made the implementation and integration decisions, tested the backend, and ver
 | Customer menu browsing | Added |
 | Customer Ratings and Reviews | Added |
 | Swagger documentation | Updated |
+| Visual API health status page | Implemented |
 | Backend deployment | Live |
