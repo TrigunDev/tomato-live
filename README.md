@@ -2,7 +2,7 @@
 
 I built Tomato Live as a food delivery backend focused on reliable order processing, automatic rider assignment, payment verification, restaurant operations, and live delivery tracking.
 
-The project is built with TypeScript, Express, PostgreSQL, Redis, Prisma, and BullMQ. Along with the original hackathon requirements, I implemented additional features including batch delivery, customer order history, restaurant order management, restaurant menu management, and customer menu browsing.
+The project is built with TypeScript, Express, PostgreSQL, Redis, Prisma, and BullMQ. Along with the original hackathon requirements, I implemented additional features including batch delivery, customer order history, restaurant order management, restaurant menu management, customer menu browsing, and customer ratings and reviews.
 
 **Live API:** https://tomato-live-api-x6ea.onrender.com  
 **Explore API Endpoints:** https://tomato-live-api-x6ea.onrender.com/docs  
@@ -153,6 +153,19 @@ Unavailable menu items are excluded from the response.
 
 Access is restricted to authenticated customer accounts.
 
+### E6 — Customer Ratings and Reviews
+
+I added a customer ratings and reviews API so customers can rate restaurants after their orders are delivered.
+
+It supports:
+- Ratings from 1 to 5 stars.
+- Optional review comments.
+- One review per order.
+- Restaurant review listings with pagination.
+- Restaurant average ratings and total review counts.
+
+Only authenticated customers can submit reviews, and customers can review only their own delivered orders.
+
 ---
 
 ## 4. Order Lifecycle
@@ -185,6 +198,7 @@ The main database models include:
 | OrderEvent | Persisted order lifecycle and tracking events |
 | DispatchBatch | Groups orders for batch delivery |
 | MenuItem | Restaurant menu items and availability |
+| Review | Customer ratings, comments, and restaurant reviews |
 
 ---
 
@@ -232,6 +246,9 @@ I maintain the API documentation in the Express application using OpenAPI and Sw
 | GET | `/api/menu` | List restaurant menu items |
 | PATCH | `/api/menu/{id}` | Update a restaurant menu item |
 | GET | `/api/restaurants/{restaurantId}/menu` | Browse available restaurant menu items |
+| POST | `/api/reviews` | Submit a restaurant review |
+| GET | `/api/restaurants/{restaurantId}/reviews` | List restaurant reviews with pagination |
+| GET | `/api/restaurants/{restaurantId}/rating` | Get restaurant average rating and review count |
 | POST | `/api/payments/webhook` | Process payment webhook |
 | POST | `/api/support/ask` | Ask customer support |
 | POST | `/api/eval/actors` | Evaluation actor setup |
@@ -400,5 +417,6 @@ I made the implementation and integration decisions, tested the backend, and ver
 | Restaurant order management | Added |
 | Restaurant menu management | Added |
 | Customer menu browsing | Added |
+| Customer Ratings and Reviews | Added |
 | Swagger documentation | Updated |
 | Backend deployment | Live |
