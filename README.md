@@ -252,7 +252,7 @@ I maintain the API documentation in the Express application using OpenAPI and Sw
 | POST | `/api/payments/webhook` | Process payment webhook |
 | POST | `/api/support/ask` | Ask customer support |
 | POST | `/api/eval/actors` | Evaluation actor setup |
-| GET | `/health` | Display API health status (System Operational / Healthy) |
+| GET | `/health` | Display API availability and system status page |
 
 All protected endpoints require the appropriate authentication and role permissions.
 
@@ -338,7 +338,7 @@ Health status page:
 
 `http://localhost:3000/health`
 
-Displays the Tomato Live system status, including the System Operational indicator and API health status.
+Displays the Tomato Live system status page, including the System Operational indicator and API availability status.
 
 ---
 
