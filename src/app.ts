@@ -558,7 +558,7 @@ const openapi = {
     '/reviews': {
       post: {
         summary: 'Submit a restaurant review for a delivered order (CUSTOMER)',
-        description: 'Allows a customer to submit one 1�5 star review per delivered order, with an optional comment.',
+        description: 'Allows a customer to submit one one-to-five-star review per delivered order, with an optional comment.',
         security: [{ bearerAuth: [] }],
         requestBody: {
           required: true,
@@ -736,18 +736,142 @@ app.get('/', (_req, res) => {
       <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="theme-color" content="#160b0b">
         <title>Tomato Live API</title>
+        <style>
+          * {
+            box-sizing: border-box;
+          }
+
+          body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            font-family: Arial, Helvetica, sans-serif;
+            color: #fff;
+            background:
+              radial-gradient(ellipse at 15% 15%, rgba(190, 35, 35, 0.32), transparent 45%),
+              radial-gradient(ellipse at 85% 85%, rgba(110, 20, 20, 0.35), transparent 45%),
+              linear-gradient(135deg, #160b0b, #241010 55%, #100909);
+          }
+
+          .container {
+            width: 100%;
+            max-width: 760px;
+            padding: 65px 35px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 24px;
+            background: rgba(255, 255, 255, 0.055);
+            box-shadow: 0 25px 80px rgba(0, 0, 0, 0.35);
+            backdrop-filter: blur(12px);
+          }
+
+          .brand {
+            margin-bottom: 18px;
+            color: #ff6b55;
+            font-size: 13px;
+            font-weight: bold;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+          }
+
+          h1 {
+            margin: 0 0 18px;
+            font-size: clamp(38px, 7vw, 60px);
+            letter-spacing: -2px;
+          }
+
+          h1 span {
+            color: #ff5948;
+          }
+
+          .description {
+            max-width: 530px;
+            margin: 0 auto 38px;
+            color: #c9bcbc;
+            font-size: 17px;
+            line-height: 1.8;
+          }
+
+          .links {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 16px;
+          }
+
+          .button {
+            display: inline-block;
+            min-width: 205px;
+            padding: 16px 23px;
+            border: 1px solid #ff5948;
+            border-radius: 10px;
+            color: #fff;
+            background: #e94335;
+            font-size: 15px;
+            font-weight: bold;
+            text-decoration: none;
+            transition: 0.2s ease;
+          }
+
+          .button.secondary {
+            color: #ff8275;
+            background: transparent;
+          }
+
+          .button:hover {
+            transform: translateY(-3px);
+            background: #ff5948;
+            color: #fff;
+            box-shadow: 0 10px 25px rgba(233, 67, 53, 0.25);
+          }
+
+          .footer {
+            margin-top: 42px;
+            color: #8f7e7e;
+            font-size: 12px;
+            letter-spacing: 1px;
+          }
+
+          @media (max-width: 520px) {
+            .container {
+              padding: 45px 22px;
+            }
+
+            .links {
+              flex-direction: column;
+            }
+
+            .button {
+              width: 100%;
+            }
+          }
+        </style>
       </head>
       <body>
-        <h1>Tomato Live API</h1>
-        <p>Food delivery backend with automated rider dispatch and live order tracking.</p>
-        <p><a href="/docs">Explore API Endpoints</a></p>
-        <p><a href="/health">Check API Health</a></p>
+        <main class="container">
+          <div class="brand">Food Delivery Backend</div>
+          <h1>Tomato <span>Live</span> API</h1>
+          <p class="description">
+            Reliable order processing, automatic rider dispatch,
+            payment verification and real-time delivery tracking.
+          </p>
+
+          <div class="links">
+            <a class="button" href="/docs">Explore API Endpoints</a>
+            <a class="button secondary" href="/health">Check API Health</a>
+          </div>
+
+          <div class="footer">POWERED BY TYPESCRIPT · EXPRESS · REDIS · POSTGRESQL</div>
+        </main>
       </body>
     </html>
   `);
-});
-app.get('/health', (_req, res) => res.json({ ok: true }));
+});app.get('/health', (_req, res) => res.json({ ok: true }));
 
 app.get('/docs.json', (_req, res) => res.json(openapi));
 app.use('/docs', swaggerUi.serve, swaggerUi.setup(openapi));
