@@ -736,12 +736,10 @@ app.get('/', (_req, res) => {
       <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <meta name="theme-color" content="#160b0b">
-        <title>Tomato Live API</title>
+        <meta name="theme-color" content="#0b0b10">
+        <title>Tomato Live | Food Delivery Infrastructure</title>
         <style>
-          * {
-            box-sizing: border-box;
-          }
+          * { box-sizing: border-box; }
 
           body {
             margin: 0;
@@ -749,136 +747,338 @@ app.get('/', (_req, res) => {
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 24px;
-            font-family: Arial, Helvetica, sans-serif;
-            color: #fff;
+            padding: 28px;
+            font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            color: #f8fafc;
             background:
-              radial-gradient(ellipse at 15% 15%, rgba(190, 35, 35, 0.32), transparent 45%),
-              radial-gradient(ellipse at 85% 85%, rgba(110, 20, 20, 0.35), transparent 45%),
-              linear-gradient(135deg, #160b0b, #241010 55%, #100909);
+              radial-gradient(ellipse at 12% 15%, rgba(239, 68, 68, .19), transparent 38%),
+              radial-gradient(ellipse at 88% 82%, rgba(153, 27, 27, .16), transparent 38%),
+              radial-gradient(ellipse at 50% 50%, #19131a, #0b0b10 72%);
+            overflow-x: hidden;
+          }
+
+          body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            opacity: .16;
+            background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+            background-size: 48px 48px;
+            mask-image: linear-gradient(to bottom, black, transparent 85%);
           }
 
           .container {
+            position: relative;
             width: 100%;
-            max-width: 760px;
-            padding: 65px 35px;
+            max-width: 820px;
+            padding: 76px 58px 48px;
             text-align: center;
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            border-radius: 24px;
-            background: rgba(255, 255, 255, 0.055);
-            box-shadow: 0 25px 80px rgba(0, 0, 0, 0.35);
-            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255,255,255,.13);
+            border-radius: 30px;
+            background: linear-gradient(145deg, rgba(255,255,255,.105), rgba(255,255,255,.035));
+            box-shadow: 0 35px 100px rgba(0,0,0,.48), inset 0 1px 0 rgba(255,255,255,.10);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            animation: appear .8s ease both;
+          }
+
+          .container::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 15%;
+            width: 70%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255,120,110,.8), transparent);
           }
 
           .brand {
-            margin-bottom: 18px;
-            color: #ff6b55;
-            font-size: 13px;
-            font-weight: bold;
-            letter-spacing: 4px;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 28px;
+            padding: 9px 15px;
+            border: 1px solid rgba(248,113,113,.22);
+            border-radius: 999px;
+            background: rgba(239,68,68,.08);
+            color: #fca5a5;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 2.5px;
             text-transform: uppercase;
           }
 
+          .brand-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #fb6256;
+            box-shadow: 0 0 12px rgba(251,98,86,.9);
+          }
+
           h1 {
-            margin: 0 0 18px;
-            font-size: clamp(38px, 7vw, 60px);
-            letter-spacing: -2px;
+            margin: 0;
+            font-size: clamp(46px, 8vw, 76px);
+            font-weight: 750;
+            letter-spacing: -4px;
+            line-height: 1.08;
           }
 
           h1 span {
-            color: #ff5948;
+            background: linear-gradient(110deg, #ff9385, #ef4444 55%, #c02626);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+          }
+
+          .subtitle {
+            margin-top: 17px;
+            color: #e4e4e7;
+            font-size: 15px;
+            font-weight: 500;
+            letter-spacing: 2px;
+            text-transform: uppercase;
           }
 
           .description {
-            max-width: 530px;
-            margin: 0 auto 38px;
-            color: #c9bcbc;
-            font-size: 17px;
-            line-height: 1.8;
+            max-width: 560px;
+            margin: 23px auto 42px;
+            color: #a1a1aa;
+            font-size: 16px;
+            line-height: 1.85;
           }
 
           .links {
             display: flex;
             justify-content: center;
             flex-wrap: wrap;
-            gap: 16px;
+            gap: 15px;
           }
 
           .button {
-            display: inline-block;
-            min-width: 205px;
-            padding: 16px 23px;
-            border: 1px solid #ff5948;
-            border-radius: 10px;
-            color: #fff;
-            background: #e94335;
-            font-size: 15px;
-            font-weight: bold;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 220px;
+            padding: 16px 25px;
+            border: 1px solid rgba(255,120,110,.55);
+            border-radius: 13px;
+            color: white;
+            background: linear-gradient(135deg, #ef5145, #c92d30);
+            box-shadow: 0 10px 30px rgba(220,38,38,.20), inset 0 1px 0 rgba(255,255,255,.22);
+            font-size: 14px;
+            font-weight: 700;
             text-decoration: none;
-            transition: 0.2s ease;
+            transition: transform .25s ease, box-shadow .25s ease, background .25s ease;
           }
 
           .button.secondary {
-            color: #ff8275;
-            background: transparent;
+            border-color: rgba(255,255,255,.16);
+            background: rgba(255,255,255,.055);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+            color: #f4f4f5;
           }
 
           .button:hover {
-            transform: translateY(-3px);
-            background: #ff5948;
-            color: #fff;
-            box-shadow: 0 10px 25px rgba(233, 67, 53, 0.25);
+            transform: translateY(-4px);
+            box-shadow: 0 16px 36px rgba(220,38,38,.30);
+          }
+
+          .button.secondary:hover {
+            border-color: rgba(248,113,113,.45);
+            background: rgba(255,255,255,.10);
+            box-shadow: 0 14px 32px rgba(0,0,0,.25);
           }
 
           .footer {
-            margin-top: 42px;
-            color: #8f7e7e;
-            font-size: 12px;
-            letter-spacing: 1px;
+            margin-top: 55px;
+            padding-top: 23px;
+            border-top: 1px solid rgba(255,255,255,.08);
+            color: #71717a;
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 2px;
           }
 
-          @media (max-width: 520px) {
-            .container {
-              padding: 45px 22px;
-            }
+          @keyframes appear {
+            from { opacity: 0; transform: translateY(18px); }
+            to { opacity: 1; transform: translateY(0); }
+          }
 
-            .links {
-              flex-direction: column;
-            }
+          @media (max-width: 560px) {
+            body { padding: 18px; }
+            .container { padding: 52px 23px 30px; border-radius: 23px; }
+            h1 { letter-spacing: -2.5px; }
+            .description { font-size: 14px; }
+            .links { flex-direction: column; }
+            .button { width: 100%; }
+            .footer { font-size: 9px; letter-spacing: 1px; }
+          }
 
-            .button {
-              width: 100%;
+          @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+              animation-duration: .01ms !important;
+              transition-duration: .01ms !important;
             }
           }
-        </style>
+
+          body::after {
+            content: "";
+            position: fixed;
+            z-index: 0;
+            width: 42vw;
+            height: 42vw;
+            min-width: 320px;
+            min-height: 320px;
+            left: -12vw;
+            top: -18vw;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(239,68,68,.19), transparent 68%);
+            filter: blur(22px);
+            pointer-events: none;
+            animation: ambientDrift 16s ease-in-out infinite alternate;
+          }
+
+          .container {
+            z-index: 1;
+            isolation: isolate;
+            animation: appear .8s ease both, cardFloat 9s ease-in-out 1s infinite;
+          }
+
+          .container::after {
+            content: "";
+            position: absolute;
+            z-index: -1;
+            inset: -1px;
+            border-radius: inherit;
+            background: linear-gradient(125deg, rgba(255,255,255,.12), transparent 35%, rgba(239,68,68,.10) 75%, transparent);
+            opacity: .55;
+            pointer-events: none;
+            animation: glassShimmer 8s ease-in-out infinite alternate;
+          }
+
+          .brand-dot {
+            animation: statusPulse 2.4s ease-in-out infinite;
+          }
+
+          .button {
+            position: relative;
+            overflow: hidden;
+          }
+
+          .button::after {
+            content: "";
+            position: absolute;
+            top: -80%;
+            left: -55%;
+            width: 35%;
+            height: 260%;
+            transform: rotate(25deg);
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,.22), transparent);
+            transition: left .65s ease;
+            pointer-events: none;
+          }
+
+          .button:hover::after {
+            left: 130%;
+          }
+
+          @keyframes ambientDrift {
+            from { transform: translate3d(0,0,0) scale(1); }
+            to { transform: translate3d(28vw,22vh,0) scale(1.3); }
+          }
+
+          @keyframes cardFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-7px); }
+          }
+
+          @keyframes glassShimmer {
+            from { opacity: .25; }
+            to { opacity: .75; }
+          }
+
+          @keyframes statusPulse {
+            0%, 100% { box-shadow: 0 0 8px rgba(251,98,86,.55); }
+            50% { box-shadow: 0 0 19px rgba(251,98,86,1); }
+          }
+          /* TOMATO_PREMIUM_FINISH */
+          .container {
+            border-color: rgba(255,255,255,.18);
+            box-shadow:
+              0 40px 110px rgba(0,0,0,.52),
+              0 0 65px rgba(220,38,38,.075),
+              inset 0 1px 0 rgba(255,255,255,.16);
+            transition: border-color .4s ease, box-shadow .4s ease;
+          }
+
+          .container:hover {
+            border-color: rgba(255,255,255,.24);
+            box-shadow:
+              0 45px 120px rgba(0,0,0,.55),
+              0 0 80px rgba(220,38,38,.11),
+              inset 0 1px 0 rgba(255,255,255,.18);
+          }
+
+          h1 span {
+            background-size: 200% 200%;
+            animation: titleGradient 7s ease-in-out infinite alternate;
+          }
+
+          .brand {
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.07);
+          }
+
+          .button:active {
+            transform: translateY(-1px) scale(.98);
+          }
+
+          .button:focus-visible {
+            outline: 2px solid #fca5a5;
+            outline-offset: 5px;
+          }
+
+          @keyframes titleGradient {
+            from { background-position: 0% 50%; }
+            to { background-position: 100% 50%; }
+          }
+
+          @media (max-width: 560px) {
+            .container:hover { transform: none; }
+          }</style>
       </head>
       <body>
         <main class="container">
-          <div class="brand">Food Delivery Backend</div>
-          <h1>Tomato <span>Live</span> API</h1>
+          <div class="brand"><span class="brand-dot"></span> Food Delivery Infrastructure</div>
+          <h1>Tomato <span>Live</span></h1>
+          <div class="subtitle">Backend Platform</div>
           <p class="description">
-            Reliable order processing, automatic rider dispatch,
-            payment verification and real-time delivery tracking.
+            Reliable order processing, intelligent rider dispatch,
+            secure payment verification, and real-time delivery tracking.
           </p>
-
-          <div class="links">
+          <nav class="links" aria-label="API resources">
             <a class="button" href="/docs">Explore API Endpoints</a>
             <a class="button secondary" href="/health">Check API Health</a>
-          </div>
-
-          <div class="footer">POWERED BY TYPESCRIPT · EXPRESS · REDIS · POSTGRESQL</div>
+          </nav>
+          <footer class="footer">POWERED BY TYPESCRIPT &middot; EXPRESS &middot; REDIS &middot; POSTGRESQL</footer>
         </main>
       </body>
     </html>
   `);
-});app.get('/health', (_req, res) => {
+});
+
+app.get('/health', (_req, res) => {
   res.status(200).type('html').send(`
     <!DOCTYPE html>
     <html lang="en">
       <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <meta name="theme-color" content="#101014">
+        <meta name="theme-color" content="#0b0b10">
         <title>Tomato Live | System Status</title>
         <style>
           * { box-sizing: border-box; }
@@ -889,77 +1089,109 @@ app.get('/', (_req, res) => {
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 24px;
-            font-family: Arial, Helvetica, sans-serif;
+            padding: 26px;
+            font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
             color: #f8fafc;
             background:
-              radial-gradient(ellipse at 15% 15%, rgba(220, 38, 38, .20), transparent 42%),
-              radial-gradient(ellipse at 85% 85%, rgba(153, 27, 27, .16), transparent 42%),
-              #101014;
+              radial-gradient(ellipse at 14% 16%, rgba(239,68,68,.17), transparent 38%),
+              radial-gradient(ellipse at 85% 82%, rgba(22,163,74,.10), transparent 36%),
+              radial-gradient(ellipse at 50% 50%, #17131a, #0b0b10 72%);
           }
 
           .card {
+            position: relative;
             width: 100%;
-            max-width: 680px;
-            padding: 58px 42px;
+            max-width: 700px;
+            padding: 58px 50px 38px;
             text-align: center;
-            border: 1px solid rgba(255,255,255,.10);
-            border-radius: 24px;
-            background: rgba(255,255,255,.045);
-            box-shadow: 0 24px 80px rgba(0,0,0,.35);
+            border: 1px solid rgba(255,255,255,.13);
+            border-radius: 28px;
+            background: linear-gradient(145deg, rgba(255,255,255,.10), rgba(255,255,255,.035));
+            box-shadow: 0 32px 90px rgba(0,0,0,.46), inset 0 1px 0 rgba(255,255,255,.10);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+          }
+
+          .card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 15%;
+            width: 70%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(248,113,113,.8), transparent);
           }
 
           .eyebrow {
-            color: #f87171;
-            font-size: 12px;
+            display: inline-block;
+            padding: 9px 14px;
+            border: 1px solid rgba(248,113,113,.20);
+            border-radius: 999px;
+            background: rgba(239,68,68,.07);
+            color: #fca5a5;
+            font-size: 10px;
             font-weight: 700;
-            letter-spacing: 3px;
+            letter-spacing: 2.5px;
             text-transform: uppercase;
           }
 
           h1 {
-            margin: 16px 0 12px;
-            font-size: clamp(38px, 8vw, 58px);
-            letter-spacing: -2px;
+            margin: 25px 0 12px;
+            font-size: clamp(43px, 8vw, 66px);
+            font-weight: 750;
+            letter-spacing: -3px;
           }
 
-          h1 span { color: #ef4444; }
+          h1 span {
+            background: linear-gradient(110deg, #ff9385, #ef4444 60%, #c02626);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+          }
 
           .description {
-            margin: 0 auto 34px;
-            max-width: 440px;
+            max-width: 470px;
+            margin: 0 auto 32px;
             color: #a1a1aa;
-            line-height: 1.7;
+            font-size: 15px;
+            line-height: 1.8;
           }
 
           .status {
             display: inline-flex;
             align-items: center;
-            gap: 10px;
-            padding: 12px 20px;
-            border: 1px solid rgba(34,197,94,.28);
+            justify-content: center;
+            gap: 11px;
+            padding: 13px 21px;
+            border: 1px solid rgba(74,222,128,.24);
             border-radius: 999px;
-            background: rgba(34,197,94,.10);
-            color: #4ade80;
-            font-size: 14px;
+            background: rgba(34,197,94,.09);
+            color: #86efac;
+            font-size: 13px;
             font-weight: 700;
+            letter-spacing: .4px;
           }
 
           .dot {
             width: 9px;
             height: 9px;
             border-radius: 50%;
-            background: #22c55e;
-            box-shadow: 0 0 12px rgba(34,197,94,.8);
+            background: #4ade80;
+            box-shadow: 0 0 14px rgba(74,222,128,.85);
           }
 
           .health {
-            margin-top: 28px;
-            padding: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-top: 32px;
+            padding: 23px 25px;
             text-align: left;
-            border: 1px solid rgba(255,255,255,.09);
-            border-radius: 16px;
-            background: rgba(0,0,0,.18);
+            border: 1px solid rgba(255,255,255,.10);
+            border-radius: 17px;
+            background: rgba(0,0,0,.17);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.04);
           }
 
           .health-label {
@@ -968,49 +1200,198 @@ app.get('/', (_req, res) => {
           }
 
           .health-value {
-            margin-top: 9px;
-            color: #4ade80;
-            font-size: 25px;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            color: #86efac;
+            font-size: 17px;
             font-weight: 700;
           }
 
+          .health-value::before {
+            content: "";
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #4ade80;
+            box-shadow: 0 0 10px rgba(74,222,128,.7);
+          }
+
           footer {
-            margin-top: 34px;
+            margin-top: 38px;
+            padding-top: 22px;
+            border-top: 1px solid rgba(255,255,255,.08);
             color: #71717a;
-            font-size: 11px;
-            letter-spacing: 1.5px;
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 1.7px;
           }
 
           @media (max-width: 520px) {
-            .card { padding: 42px 22px; }
+            .card { padding: 43px 23px 29px; }
+            h1 { letter-spacing: -2px; }
+            .health { padding: 19px; }
+            .health-value { font-size: 15px; }
+            footer { font-size: 9px; letter-spacing: 1px; }
           }
-        </style>
+
+          body::before {
+            content: "";
+            position: fixed;
+            z-index: 0;
+            width: 44vw;
+            height: 44vw;
+            min-width: 320px;
+            min-height: 320px;
+            right: -14vw;
+            bottom: -20vw;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(22,163,74,.13), transparent 68%);
+            filter: blur(24px);
+            pointer-events: none;
+            animation: healthAmbient 18s ease-in-out infinite alternate;
+          }
+
+          .card {
+            z-index: 1;
+            isolation: isolate;
+            animation: healthAppear .85s ease both, healthFloat 10s ease-in-out 1s infinite;
+          }
+
+          .card::after {
+            content: "";
+            position: absolute;
+            z-index: -1;
+            inset: -1px;
+            border-radius: inherit;
+            background: linear-gradient(135deg, rgba(255,255,255,.13), transparent 40%, rgba(22,163,74,.09));
+            opacity: .5;
+            pointer-events: none;
+            animation: healthShimmer 9s ease-in-out infinite alternate;
+          }
+
+          .dot,
+          .health-value::before {
+            animation: healthPulse 2.2s ease-in-out infinite;
+          }
+
+          .status {
+            box-shadow: 0 0 28px rgba(34,197,94,.07), inset 0 1px 0 rgba(255,255,255,.07);
+          }
+
+          .health {
+            transition: border-color .3s ease, background .3s ease, transform .3s ease;
+          }
+
+          .health:hover {
+            transform: translateY(-3px);
+            border-color: rgba(74,222,128,.23);
+            background: rgba(0,0,0,.24);
+          }
+
+          @keyframes healthAmbient {
+            from { transform: translate3d(0,0,0) scale(1); }
+            to { transform: translate3d(-24vw,-18vh,0) scale(1.25); }
+          }
+
+          @keyframes healthAppear {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+          }
+
+          @keyframes healthFloat {
+            0%, 100% { translate: 0 0; }
+            50% { translate: 0 -6px; }
+          }
+
+          @keyframes healthShimmer {
+            from { opacity: .2; }
+            to { opacity: .65; }
+          }
+
+          @keyframes healthPulse {
+            0%, 100% { box-shadow: 0 0 8px rgba(74,222,128,.45); }
+            50% { box-shadow: 0 0 19px rgba(74,222,128,.95); }
+          }
+
+          @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+              animation: none !important;
+              transition: none !important;
+              translate: none !important;
+            }
+          }
+          /* TOMATO_PREMIUM_FINISH */
+          .card {
+            border-color: rgba(255,255,255,.18);
+            box-shadow:
+              0 40px 110px rgba(0,0,0,.52),
+              0 0 65px rgba(220,38,38,.065),
+              inset 0 1px 0 rgba(255,255,255,.16);
+            transition: border-color .4s ease, box-shadow .4s ease;
+          }
+
+          .card:hover {
+            border-color: rgba(255,255,255,.24);
+            box-shadow:
+              0 45px 120px rgba(0,0,0,.55),
+              0 0 80px rgba(220,38,38,.09),
+              inset 0 1px 0 rgba(255,255,255,.18);
+          }
+
+          h1 span {
+            background-size: 200% 200%;
+            animation: titleGradient 7s ease-in-out infinite alternate;
+          }
+
+          .eyebrow {
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.07);
+          }
+
+          .status {
+            box-shadow:
+              0 0 30px rgba(34,197,94,.10),
+              inset 0 1px 0 rgba(255,255,255,.09);
+            animation: statusGlow 4s ease-in-out infinite alternate;
+          }
+
+          .health-value {
+            text-shadow: 0 0 18px rgba(74,222,128,.16);
+          }
+
+          @keyframes titleGradient {
+            from { background-position: 0% 50%; }
+            to { background-position: 100% 50%; }
+          }
+
+          @keyframes statusGlow {
+            from { box-shadow: 0 0 18px rgba(34,197,94,.06), inset 0 1px 0 rgba(255,255,255,.06); }
+            to { box-shadow: 0 0 34px rgba(34,197,94,.15), inset 0 1px 0 rgba(255,255,255,.10); }
+          }</style>
       </head>
       <body>
         <main class="card">
-          <div class="eyebrow">Food Delivery Backend</div>
+          <div class="eyebrow">Food Delivery Infrastructure</div>
           <h1>Tomato <span>Live</span></h1>
           <p class="description">
             Real-time delivery infrastructure. Monitoring API availability and system status.
           </p>
-
           <div class="status">
             <span class="dot"></span>
             System Operational
           </div>
-
-          <section class="health">
+          <section class="health" aria-label="API health status">
             <div class="health-label">API Health Status</div>
             <div class="health-value">Healthy</div>
           </section>
-
-          <footer>POWERED BY TYPESCRIPT · EXPRESS · REDIS · POSTGRESQL</footer>
+          <footer>POWERED BY TYPESCRIPT &middot; EXPRESS &middot; REDIS &middot; POSTGRESQL</footer>
         </main>
       </body>
     </html>
   `);
 });
-
 app.get('/docs.json', (_req, res) => res.json(openapi));
 app.use('/docs', swaggerUi.serve, swaggerUi.setup(openapi));
 
