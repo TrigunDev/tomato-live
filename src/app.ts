@@ -1270,22 +1270,27 @@ app.get('/health', (_req, res) => {
           }
 
           .health-actions button {
-            border: 1px solid rgba(255,255,255,.18);
-            border-radius: 12px;
-            padding: 11px 18px;
-            color: #fff;
-            background: rgba(255,255,255,.09);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 220px;
+            min-height: 54px;
+            padding: 16px 25px;
+            border: 1px solid rgba(255,120,110,.55);
+            border-radius: 13px;
+            color: white;
+            background: linear-gradient(135deg, #ef5145, #c92d30);
+            box-shadow: 0 10px 30px rgba(220,38,38,.20), inset 0 1px 0 rgba(255,255,255,.22);
             font: inherit;
-            font-size: 13px;
-            font-weight: 650;
+            font-size: 14px;
+            font-weight: 700;
             cursor: pointer;
-            backdrop-filter: blur(12px);
-            transition: background .2s ease, transform .2s ease, opacity .2s ease;
+            transition: transform .25s ease, box-shadow .25s ease;
           }
 
           .health-actions button:hover:not(:disabled) {
-            background: rgba(255,255,255,.16);
-            transform: translateY(-2px);
+            transform: translateY(-4px);
+            box-shadow: 0 16px 36px rgba(220,38,38,.30);
           }
 
           .health-actions button:disabled {
@@ -1316,6 +1321,9 @@ app.get('/health', (_req, res) => {
             box-shadow: 0 0 14px rgba(248,113,113,.75);
           }
 
+          .service-details strong[data-state="disconnected"] {
+            color: #fca5a5;
+          }
           .health-value[data-state="degraded"],
           .health-value[data-state="unavailable"] {
             color: #fca5a5;
@@ -1616,9 +1624,15 @@ html { color-scheme: dark; }
                 element.dataset.state = value.toLowerCase();
               };
 
+              let isChecking = false;
+
               async function checkHealth() {
-                elements.button.disabled = true;
-                elements.button.textContent = 'Checking...';
+                if (isChecking) return;
+                isChecking = true;
+
+                setStatus(elements.api, 'Checking...');
+                setStatus(elements.database, 'Checking...');
+                setStatus(elements.redis, 'Checking...');
 
                 try {
                   const response = await fetch('/health/status', { cache: 'no-store' });
@@ -1628,8 +1642,8 @@ html { color-scheme: dark; }
                   elements.system.dataset.state = healthy ? 'healthy' : 'degraded';
                   elements.message.textContent = healthy ? 'System Operational' : 'System Degraded';
                   setStatus(elements.api, healthy ? 'Healthy' : 'Degraded');
-                  setStatus(elements.database, data.services?.database || 'Unknown');
-                  setStatus(elements.redis, data.services?.redis || 'Unknown');
+                  setStatus(elements.database, data.services?.database === 'up' ? 'Connected' : 'Disconnected');
+                  setStatus(elements.redis, data.services?.redis === 'up' ? 'Connected' : 'Disconnected');
                   elements.last.textContent = 'Last checked: ' + new Date(data.timestamp || Date.now()).toLocaleTimeString();
                 } catch {
                   elements.system.dataset.state = 'down';
@@ -1639,8 +1653,7 @@ html { color-scheme: dark; }
                   setStatus(elements.redis, 'Unknown');
                   elements.last.textContent = 'Last check failed: ' + new Date().toLocaleTimeString();
                 } finally {
-                  elements.button.disabled = false;
-                  elements.button.textContent = 'Check Again';
+                  isChecking = false;
                 }
               }
 
