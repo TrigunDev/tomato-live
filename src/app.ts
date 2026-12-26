@@ -1,4 +1,5 @@
 import express from 'express';
+import { randomBytes } from 'node:crypto';
 import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
@@ -15,10 +16,25 @@ import support from './routes/support';
 import evalRoutes from './routes/eval';
 import tracking from './routes/tracking';
 import { errorBody, HttpError } from './lib/errors';
+import { prisma } from './lib/db';
+import { redis } from './lib/redis';
 
 const app = express();
 
-app.use(helmet());
+app.use((req, res, next) => {
+  const nonce = randomBytes(16).toString('base64');
+  res.locals.cspNonce = nonce;
+  res.setHeader('X-CSP-Nonce', nonce);
+  next();
+});
+
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      scriptSrc: ["'self'", (_req, res) => "'nonce-" + res.getHeader('X-CSP-Nonce') + "'"]
+    }
+  }
+}));
 app.use(cors());
 
 const generalLimiter = rateLimit({
@@ -106,6 +122,38 @@ const openapi = {
     }
   },
   paths: {
+    '/health/status': {
+      get: {
+        summary: 'Check API, database and Redis health',
+        description: 'Returns live system dependency status.',
+        security: [],
+        responses: {
+          '200': {
+            description: 'All services are healthy',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    status: { type: 'string', example: 'healthy' },
+                    timestamp: { type: 'string', format: 'date-time' },
+                    services: {
+                      type: 'object',
+                      properties: {
+                        api: { type: 'string', example: 'up' },
+                        database: { type: 'string', example: 'up' },
+                        redis: { type: 'string', example: 'up' }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          '503': { description: 'One or more dependencies are unavailable' }
+        }
+      }
+    },
     '/auth/register': {
       post: {
         summary: 'Register a customer account',
@@ -1049,7 +1097,39 @@ app.get('/', (_req, res) => {
 
           @media (max-width: 560px) {
             .container:hover { transform: none; }
-          }</style>
+          }
+/* TOMATO_ACCESSIBILITY_RESPONSIVE_POLISH */
+html { color-scheme: dark; }
+
+::selection {
+  color: #fff;
+  background: rgba(239,68,68,.55);
+}
+
+.button {
+  min-height: 54px;
+}
+
+@media (max-width: 560px) {
+  body { padding: 14px; }
+  .container {
+    width: 100%;
+    padding: 42px 20px 28px;
+    border-radius: 22px;
+  }
+  h1 { font-size: clamp(40px, 12vw, 58px); }
+  .subtitle { font-size: 12px; letter-spacing: 1.5px; }
+  .description { line-height: 1.7; }
+  .button { min-height: 52px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}</style>
       </head>
       <body>
         <main class="container">
@@ -1157,6 +1237,94 @@ app.get('/health', (_req, res) => {
             line-height: 1.8;
           }
 
+
+          .service-details {
+            display: grid;
+            gap: 10px;
+            color: rgba(255,255,255,.65);
+            font-size: 13px;
+            text-align: right;
+          }
+
+          .service-details strong {
+            display: inline-block;
+            min-width: 42px;
+            margin-left: 5px;
+            color: #86efac;
+            text-transform: capitalize;
+          }
+
+          .service-details strong[data-state="down"],
+          .service-details strong[data-state="degraded"],
+          .service-details strong[data-state="unknown"] {
+            color: #fca5a5;
+          }
+
+          .health-actions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-top: 18px;
+          }
+
+          .health-actions button {
+            border: 1px solid rgba(255,255,255,.18);
+            border-radius: 12px;
+            padding: 11px 18px;
+            color: #fff;
+            background: rgba(255,255,255,.09);
+            font: inherit;
+            font-size: 13px;
+            font-weight: 650;
+            cursor: pointer;
+            backdrop-filter: blur(12px);
+            transition: background .2s ease, transform .2s ease, opacity .2s ease;
+          }
+
+          .health-actions button:hover:not(:disabled) {
+            background: rgba(255,255,255,.16);
+            transform: translateY(-2px);
+          }
+
+          .health-actions button:disabled {
+            cursor: wait;
+            opacity: .6;
+          }
+
+          .health-actions button:focus-visible {
+            outline: 2px solid #fb7185;
+            outline-offset: 4px;
+          }
+
+          #last-checked {
+            color: rgba(255,255,255,.48);
+            font-size: 12px;
+          }
+
+          #system-status[data-state="degraded"],
+          #system-status[data-state="down"] {
+            border-color: rgba(248,113,113,.35);
+            background: rgba(127,29,29,.16);
+            color: #fecaca;
+          }
+
+          #system-status[data-state="degraded"] .dot,
+          #system-status[data-state="down"] .dot {
+            background: #f87171;
+            box-shadow: 0 0 14px rgba(248,113,113,.75);
+          }
+
+          .health-value[data-state="degraded"],
+          .health-value[data-state="unavailable"] {
+            color: #fca5a5;
+          }
+
+          @media (max-width: 520px) {
+            .service-details { text-align: left; }
+            .health-actions { align-items: flex-start; }
+          }
           .status {
             display: inline-flex;
             align-items: center;
@@ -1369,7 +1537,42 @@ app.get('/health', (_req, res) => {
           @keyframes statusGlow {
             from { box-shadow: 0 0 18px rgba(34,197,94,.06), inset 0 1px 0 rgba(255,255,255,.06); }
             to { box-shadow: 0 0 34px rgba(34,197,94,.15), inset 0 1px 0 rgba(255,255,255,.10); }
-          }</style>
+          }
+/* TOMATO_ACCESSIBILITY_RESPONSIVE_POLISH */
+html { color-scheme: dark; }
+
+::selection {
+  color: #fff;
+  background: rgba(239,68,68,.55);
+}
+
+.health {
+  min-height: 76px;
+}
+
+@media (max-width: 520px) {
+  body { padding: 14px; }
+  .card {
+    width: 100%;
+    padding: 38px 20px 27px;
+    border-radius: 22px;
+  }
+  h1 { font-size: clamp(39px, 11vw, 54px); }
+  .description { font-size: 14px; line-height: 1.7; }
+  .health {
+    gap: 10px;
+    padding: 17px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+    translate: none !important;
+  }
+}</style>
       </head>
       <body>
         <main class="card">
@@ -1378,19 +1581,100 @@ app.get('/health', (_req, res) => {
           <p class="description">
             Real-time delivery infrastructure. Monitoring API availability and system status.
           </p>
-          <div class="status">
-            <span class="dot"></span>
-            System Operational
+          <div class="status" id="system-status" aria-live="polite">
+            <span class="dot" id="system-dot"></span>
+            <span id="system-message">Checking system status...</span>
           </div>
           <section class="health" aria-label="API health status">
-            <div class="health-label">API Health Status</div>
-            <div class="health-value">Healthy</div>
+            <div>
+              <div class="health-label">API Health Status</div>
+              <div class="health-value" id="api-health">Checking...</div>
+            </div>
+            <div class="service-details">
+              <div>Database <strong id="database-health">Checking...</strong></div>
+              <div>Redis <strong id="redis-health">Checking...</strong></div>
+            </div>
           </section>
+          <div class="health-actions">
+            <button id="refresh-status" type="button">Check Again</button>
+            <span id="last-checked">Waiting for first check...</span>
+          </div>
+          <script nonce="${res.locals.cspNonce}">
+            (() => {
+              const elements = {
+                system: document.getElementById('system-status'),
+                message: document.getElementById('system-message'),
+                api: document.getElementById('api-health'),
+                database: document.getElementById('database-health'),
+                redis: document.getElementById('redis-health'),
+                last: document.getElementById('last-checked'),
+                button: document.getElementById('refresh-status')
+              };
+
+              const setStatus = (element, value) => {
+                element.textContent = value;
+                element.dataset.state = value.toLowerCase();
+              };
+
+              async function checkHealth() {
+                elements.button.disabled = true;
+                elements.button.textContent = 'Checking...';
+
+                try {
+                  const response = await fetch('/health/status', { cache: 'no-store' });
+                  const data = await response.json();
+                  const healthy = response.ok && data.status === 'healthy';
+
+                  elements.system.dataset.state = healthy ? 'healthy' : 'degraded';
+                  elements.message.textContent = healthy ? 'System Operational' : 'System Degraded';
+                  setStatus(elements.api, healthy ? 'Healthy' : 'Degraded');
+                  setStatus(elements.database, data.services?.database || 'Unknown');
+                  setStatus(elements.redis, data.services?.redis || 'Unknown');
+                  elements.last.textContent = 'Last checked: ' + new Date(data.timestamp || Date.now()).toLocaleTimeString();
+                } catch {
+                  elements.system.dataset.state = 'down';
+                  elements.message.textContent = 'System Unavailable';
+                  setStatus(elements.api, 'Unavailable');
+                  setStatus(elements.database, 'Unknown');
+                  setStatus(elements.redis, 'Unknown');
+                  elements.last.textContent = 'Last check failed: ' + new Date().toLocaleTimeString();
+                } finally {
+                  elements.button.disabled = false;
+                  elements.button.textContent = 'Check Again';
+                }
+              }
+
+              elements.button.addEventListener('click', checkHealth);
+              checkHealth();
+              window.setInterval(checkHealth, 15000);
+            })();
+          </script>
           <footer>POWERED BY TYPESCRIPT &middot; EXPRESS &middot; REDIS &middot; POSTGRESQL</footer>
         </main>
       </body>
     </html>
   `);
+});
+
+app.get('/health/status', async (_req, res) => {
+  const results = await Promise.allSettled([
+    prisma.$queryRaw`SELECT 1`,
+    redis.ping()
+  ]);
+
+  const database = results[0].status === 'fulfilled' ? 'up' : 'down';
+  const redisStatus = results[1].status === 'fulfilled' ? 'up' : 'down';
+  const healthy = database === 'up' && redisStatus === 'up';
+
+  res.status(healthy ? 200 : 503).json({
+    status: healthy ? 'healthy' : 'degraded',
+    timestamp: new Date().toISOString(),
+    services: {
+      api: 'up',
+      database,
+      redis: redisStatus
+    }
+  });
 });
 app.get('/docs.json', (_req, res) => res.json(openapi));
 app.use('/docs', swaggerUi.serve, swaggerUi.setup(openapi));
