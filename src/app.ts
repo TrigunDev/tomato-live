@@ -1288,6 +1288,35 @@ app.get('/health', (_req, res) => {
             transition: transform .25s ease, box-shadow .25s ease;
           }
 
+          .health-actions button {
+            position: relative;
+            overflow: hidden;
+            isolation: isolate;
+          }
+
+          .health-actions button::after {
+            content: "";
+            position: absolute;
+            z-index: 1;
+            top: -80%;
+            left: -55%;
+            width: 35%;
+            height: 260%;
+            transform: rotate(25deg);
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,.32), transparent);
+            animation: healthButtonShine 3.5s ease-in-out infinite;
+            pointer-events: none;
+          }
+
+          .health-actions button:hover::after {
+            animation-duration: 1.2s;
+          }
+
+          @keyframes healthButtonShine {
+            0%, 15% { left: -55%; }
+            75%, 100% { left: 130%; }
+          }
+
           .health-actions button:hover:not(:disabled) {
             transform: translateY(-4px);
             box-shadow: 0 16px 36px rgba(220,38,38,.30);
